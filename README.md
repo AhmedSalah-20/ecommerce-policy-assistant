@@ -1,0 +1,1683 @@
+# E-commerce Data and Policy Assistant
+
+> A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
+
+**Status:** Planning document (architecture + roadmap). No implementation code is included by design.
+**Document role:** Single technical reference for the whole project, from setup to the final demonstration.
+
+---
+
+## Table of Contents
+
+1. [Project Description](#1-project-description)
+2. [Objectives](#2-objectives)
+3. [Functional Requirements](#3-functional-requirements)
+4. [Non-Functional Requirements](#4-non-functional-requirements)
+5. [Dataset Description](#5-dataset-description)
+6. [Database Design](#6-database-design)
+7. [Policy Knowledge Base Design](#7-policy-knowledge-base-design)
+8. [System Architecture](#8-system-architecture)
+9. [Architecture Diagrams](#9-architecture-diagrams)
+10. [MCP Tools Description](#10-mcp-tools-description)
+11. [Query Routing Design](#11-query-routing-design)
+12. [Text-to-SQL Design](#12-text-to-sql-design)
+13. [Fine-Tuning Strategy](#13-fine-tuning-strategy)
+14. [Technology Stack](#14-technology-stack)
+15. [Project Folder Structure](#15-project-folder-structure)
+16. [Development Roadmap](#16-development-roadmap)
+17. [Task Checklist](#17-task-checklist)
+18. [Evaluation Strategy](#18-evaluation-strategy)
+19. [Security Considerations](#19-security-considerations)
+20. [API Design](#20-api-design)
+21. [User Interface Design](#21-user-interface-design)
+22. [Final Deliverables](#22-final-deliverables)
+23. [Expected Demonstration](#23-expected-demonstration)
+24. [Risks and Mitigation Strategies](#24-risks-and-mitigation-strategies)
+25. [Future Improvements](#25-future-improvements)
+26. [Key Design Decisions (Summary)](#26-key-design-decisions-summary)
+
+---
+
+## 1. Project Description
+
+The goal is an assistant that lets a non-technical user ask questions such as:
+
+- *"How many orders were delivered?"* → needs **SQL** on the Olist data.
+- *"Can a customer cancel an order after shipping?"* → needs **policy retrieval**.
+- *"How many orders were canceled, and what is the cancellation policy?"* → needs **both**.
+
+The assistant must **understand the question, pick the right source(s), call the right tools, and generate an answer grounded in what the tools returned**, not in the LLM's general knowledge.
+
+The project demonstrates the integration of: Python, relational databases, LLMs, information retrieval, the Model Context Protocol (MCP), and a small model experiment (fine-tuning).
+
+### Scope boundaries
+
+| In scope | Out of scope |
+|---|---|
+| Read-only Q&A over the Olist database | Writing / modifying data |
+| Retrieval over ~6 short policy documents | Real legal/business policies (the documents are authored for this project) |
+| Single-turn Q&A (stateless MVP) | Long multi-turn memory (optional later) |
+| One fine-tuning experiment (router) | Training large models, production deployment |
+
+> **Important note on policy documents:** the Olist dataset contains **no** policy text. The policy documents must be written by you (they are *fictional but realistic* for a Brazilian marketplace). Mark them as fictional in the documents and in the final report.
+
+---
+
+## 2. Objectives
+
+**Primary objectives (MVP)**
+
+1. Build a clean, queryable **SQLite** database from the Olist CSV files.
+2. Write and index a small **policy knowledge base**.
+3. Implement the three required **MCP tools**: `run_sql`, `search_policies`, `explain_schema`.
+4. Implement a **query router** (`sql` / `policy` / `both`) with a simple baseline.
+5. Implement **text-to-SQL** using a general LLM with schema prompting (no fine-tuning needed).
+6. Orchestrate everything into an assistant that returns **grounded** answers with visible sources.
+7. Expose it through a **FastAPI** backend and a simple **Streamlit** UI.
+
+**Secondary objectives (required by the professor, kept separate from the MVP)**
+
+8. Run a **fine-tuning experiment** on the query router and compare it with the baseline.
+9. Produce a measurable **evaluation** of the router, SQL generation, retrieval, and end-to-end behavior.
+
+**Guiding principle:** a working end-to-end assistant first; AI experimentation second.
+
+---
+
+## 3. Functional Requirements
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-1 | Accept natural-language questions (no SQL knowledge required) | MVP |
+| FR-2 | Classify each question as `sql`, `policy`, or `both` | MVP |
+| FR-3 | Generate and execute **read-only** SQL against the Olist database | MVP |
+| FR-4 | Support counting, aggregation, filtering, sorting, grouping, joins, date analysis, basic business metrics | MVP |
+| FR-5 | Retrieve relevant policy passages and answer only from them | MVP |
+| FR-6 | Answer combined questions by calling both tools and merging results | MVP |
+| FR-7 | Expose MCP tools `run_sql`, `search_policies`, `explain_schema` via an MCP server (official Python SDK) | MVP |
+| FR-8 | Show which tools were used, the SQL query, and the policy source(s) | MVP |
+| FR-9 | Say clearly when information is missing / out of scope instead of inventing it | MVP |
+| FR-10 | Fine-tuned router experiment with baseline comparison | Required (separate track) |
+| FR-11 | Semantic (embedding) policy retrieval | Optional |
+| FR-12 | Conversation memory / follow-up questions | Optional |
+
+### Example questions and expected behavior
+
+| # | Question | Route | Expected behavior |
+|---|---|---|---|
+| 1 | How many orders were delivered? | `sql` | Count `orders` where `order_status = 'delivered'` |
+| 2 | What is the average order value? | `sql` | Define "order value" explicitly (e.g., sum of `price + freight_value` per order, averaged) and state the definition in the answer |
+| 3 | Which product category has the highest number of orders? | `sql` | Join `order_items` → `products` → `category_translation`; group, count distinct orders, sort, limit |
+| 4 | What is the refund policy? | `policy` | Retrieve from `refund_policy`, summarize, cite source |
+| 5 | Can a customer cancel an order after shipping? | `policy` | Retrieve cancellation policy, answer strictly per text |
+| 6 | How many orders were canceled, and what is the cancellation policy? | `both` | SQL count of `canceled` orders + policy retrieval → merged answer |
+| 7 | What is the CEO's favorite color? | none | Neither source can answer → polite "cannot answer from available sources" |
+| 8 | How many orders were delivered late? | `sql` | Compare delivered vs. estimated date; explain the definition used |
+
+---
+
+## 4. Non-Functional Requirements
+
+| Category | Requirement |
+|---|---|
+| **Simplicity** | Runs on a student laptop; no Docker, no cloud, no paid infrastructure required |
+| **Modularity** | Each component (router, retriever, SQL executor, LLM client) is replaceable behind a small interface |
+| **Safety** | SQL execution is read-only by construction (several independent layers, see §19) |
+| **Groundedness** | Every factual claim must come from a tool result; sources are always returned |
+| **Reproducibility** | One script rebuilds the DB; one script rebuilds the policy index; pinned dependencies; fixed random seeds |
+| **Testability** | Core logic (DB, retrieval, validation, routing) is testable without an LLM or MCP running |
+| **Performance** | Typical SQL answer < ~10 s with a local LLM (mostly LLM latency); SQL queries bounded by timeout and row limit |
+| **Observability** | Structured logs of route, tool calls, SQL, errors, latency |
+| **Maintainability** | Typed Python, small modules, configuration in one place, a README that stays consistent with the code |
+
+---
+
+## 5. Dataset Description
+
+**Dataset:** *Brazilian E-Commerce Public Dataset by Olist* (Kaggle). About 100k orders placed between roughly **2016 and 2018** at multiple marketplaces in Brazil. Data is anonymized (customer/seller IDs are hashed; reviews are text in Portuguese).
+
+> ⚠️ **Verification note.** The schema below follows the published Olist dataset (nine CSV files). Because this plan was prepared without downloading the data, **Phase 2 includes a mandatory schema-verification step** (`data_prep/verify_schema.py`) that compares actual CSV headers, row counts, null rates, and key uniqueness with the tables below. **If anything differs, the CSV is the source of truth: update §6 and the schema catalog before building anything else.** Row counts below are the commonly reported values and are given only as sanity checks.
+
+### 5.1 The CSV files
+
+| CSV file | Contents | Approx. rows | Use in project |
+|---|---|---|---|
+| `olist_orders_dataset.csv` | One row per order, status and timestamps | ~99.4k | **Required** |
+| `olist_customers_dataset.csv` | Customer per order (`customer_id`) and person (`customer_unique_id`), city/state | ~99.4k | **Required** |
+| `olist_order_items_dataset.csv` | Line items: product, seller, price, freight | ~112.7k | **Required** |
+| `olist_order_payments_dataset.csv` | Payment type, installments, value | ~103.9k | **Required** |
+| `olist_products_dataset.csv` | Product category and physical attributes | ~33k | **Required** |
+| `product_category_name_translation.csv` | Portuguese → English category names | 71 | **Required** (users ask in English) |
+| `olist_sellers_dataset.csv` | Seller location | ~3.1k | **Required** (seller questions) |
+| `olist_order_reviews_dataset.csv` | Review score and text | ~99.2k | **Recommended** (satisfaction metrics) |
+| `olist_geolocation_dataset.csv` | Zip-prefix → lat/lng (≈1M rows, many duplicates) | ~1M | **Optional** (skip in MVP) |
+
+### 5.2 Columns per file (as published)
+
+| File | Columns |
+|---|---|
+| `olist_orders_dataset` | `order_id`, `customer_id`, `order_status`, `order_purchase_timestamp`, `order_approved_at`, `order_delivered_carrier_date`, `order_delivered_customer_date`, `order_estimated_delivery_date` |
+| `olist_customers_dataset` | `customer_id`, `customer_unique_id`, `customer_zip_code_prefix`, `customer_city`, `customer_state` |
+| `olist_order_items_dataset` | `order_id`, `order_item_id`, `product_id`, `seller_id`, `shipping_limit_date`, `price`, `freight_value` |
+| `olist_order_payments_dataset` | `order_id`, `payment_sequential`, `payment_type`, `payment_installments`, `payment_value` |
+| `olist_order_reviews_dataset` | `review_id`, `order_id`, `review_score`, `review_comment_title`, `review_comment_message`, `review_creation_date`, `review_answer_timestamp` |
+| `olist_products_dataset` | `product_id`, `product_category_name`, `product_name_lenght`*, `product_description_lenght`*, `product_photos_qty`, `product_weight_g`, `product_length_cm`, `product_height_cm`, `product_width_cm` |
+| `olist_sellers_dataset` | `seller_id`, `seller_zip_code_prefix`, `seller_city`, `seller_state` |
+| `product_category_name_translation` | `product_category_name`, `product_category_name_english` |
+| `olist_geolocation_dataset` | `geolocation_zip_code_prefix`, `geolocation_lat`, `geolocation_lng`, `geolocation_city`, `geolocation_state` |
+
+\* The original CSV contains the misspelling `lenght`. Decision: **fix the spelling during import** (`product_name_length`, `product_description_length`) and record the mapping in the schema catalog so `explain_schema` can mention it.
+
+### 5.3 Known data characteristics to handle
+
+| Characteristic | Consequence / handling |
+|---|---|
+| `customer_id` is **per order**; `customer_unique_id` identifies the real person | "How many customers?" must use `customer_unique_id`; document this in the schema catalog |
+| Order statuses: `delivered`, `shipped`, `canceled`, `unavailable`, `invoiced`, `processing`, `created`, `approved` | Put the allowed values in the schema catalog so the LLM filters with exact strings (`'canceled'`, one "l", US spelling) |
+| Payment types include `credit_card`, `boleto`, `voucher`, `debit_card`, `not_defined` | Same: list in catalog |
+| Many NULLs in delivery/approval timestamps (e.g., canceled orders have no delivery date) | Keep NULLs; do not impute; document in the catalog |
+| `review_id` is **not unique** in the raw file (the same review can appear for several orders; an order can have several reviews) | Verify in Phase 2 and choose a key (see §6.3) |
+| An order has **multiple items and possibly multiple payments** | Joining `orders` to `order_items` and `order_payments` together **multiplies rows**; summing across both inflates results → critical text-to-SQL pitfall (see §12.7) |
+| Geolocation has duplicate zip prefixes, no key | Skipped in MVP; optionally aggregated to one row per prefix |
+| Product category can be NULL; some categories are missing from the translation file | Use `LEFT JOIN` + fallback label; document |
+| Timestamps are strings in the CSV | Convert to ISO-8601 text (`YYYY-MM-DD HH:MM:SS`) so SQLite date functions (`strftime`, `date`) work |
+| Data covers only ~2016–2018 | The assistant must not assume "today"; "last month" questions should be answered relative to the data's max date or declined with an explanation |
+
+---
+
+## 6. Database Design
+
+### 6.1 Database choice
+
+| Option | Pros | Cons | Verdict |
+|---|---|---|---|
+| **SQLite** | Single file, zero setup, in Python stdlib, true read-only open mode, easy to submit/share | Fewer features, single-writer (irrelevant here) | ✅ **Recommended** |
+| PostgreSQL | Powerful, real roles/permissions | Server install, configuration, more moving parts for a demo | ❌ Not justified for ~100k rows |
+
+**Decision:** SQLite. The dataset is small (~100 MB as a DB file without geolocation) and the workload is read-only.
+
+### 6.2 Table design (proposed)
+
+Table names drop the `olist_` prefix and `_dataset` suffix, for readability in generated SQL (shorter = fewer LLM mistakes).
+
+| Table | Source CSV | Primary key | Foreign keys |
+|---|---|---|---|
+| `customers` | `olist_customers_dataset` | `customer_id` | — |
+| `orders` | `olist_orders_dataset` | `order_id` | `customer_id` → `customers.customer_id` |
+| `sellers` | `olist_sellers_dataset` | `seller_id` | — |
+| `category_translation` | `product_category_name_translation` | `product_category_name` | — |
+| `products` | `olist_products_dataset` | `product_id` | `product_category_name` → `category_translation.product_category_name` (soft: see note) |
+| `order_items` | `olist_order_items_dataset` | (`order_id`, `order_item_id`) | `order_id` → `orders`, `product_id` → `products`, `seller_id` → `sellers` |
+| `order_payments` | `olist_order_payments_dataset` | (`order_id`, `payment_sequential`) | `order_id` → `orders` |
+| `order_reviews` | `olist_order_reviews_dataset` | see §6.3 | `order_id` → `orders` |
+| `geolocation` *(optional)* | `olist_geolocation_dataset` | surrogate or zip prefix (after aggregation) | none (zip prefix joins are informal) |
+
+**Notes**
+
+- Some product categories may be missing from the translation table. If so, either add the missing rows manually during cleaning or keep the relationship "soft" (index + `LEFT JOIN`, no enforced FK). Decide after Phase 2 verification.
+- Define the schema in an explicit **`schema.sql`** file (DDL) instead of letting pandas auto-create tables. This is how primary keys, foreign keys, and column types are controlled and documented.
+- Enable `PRAGMA foreign_keys = ON` during the import so FK violations are caught during build (not at query time).
+
+### 6.3 Handling `order_reviews` keys
+
+Check in Phase 2: is (`review_id`, `order_id`) unique? 
+
+- **If yes:** use it as a composite primary key.
+- **If no:** add a surrogate integer key (`review_pk`) and keep `review_id` as a regular indexed column.
+
+Either way, document the decision in the schema catalog; business questions like "average review score" should be computed per review row, and the catalog should state that.
+
+### 6.4 Data cleaning and preparation
+
+| Step | Action |
+|---|---|
+| 1. Load | Read each CSV with explicit dtypes (IDs as strings; avoid numeric inference on zip prefixes — leading zeros) |
+| 2. Rename | `lenght` → `length`; keep every other column name unchanged (do not invent columns) |
+| 3. Dates | Parse timestamp columns; write as ISO text; keep NULLs |
+| 4. Duplicates | Check key uniqueness per table; drop exact duplicate rows only; log how many |
+| 5. Text normalization | Strip whitespace in categorical columns; keep original case of IDs |
+| 6. Referential checks | Count orphan rows (e.g., items whose product is missing) *before* loading; decide drop vs. keep per case and log it |
+| 7. Types | Prices/freight/payment values as REAL; counts as INTEGER |
+| 8. Derived columns | **Do not add derived columns in the base tables** (keeps the schema faithful to the dataset). Derived metrics are SQL expressions, or optionally views (see §6.6) |
+| 9. Validate | Compare row counts to the CSVs; print a build report (counts, dropped rows, FK check result) |
+
+### 6.5 Indexes
+
+| Index | Reason |
+|---|---|
+| `orders(customer_id)` | Join to customers |
+| `orders(order_status)` | Frequent filter |
+| `orders(order_purchase_timestamp)` | Date-based analysis |
+| `order_items(product_id)` | Join to products |
+| `order_items(seller_id)` | Join to sellers |
+| `order_payments(payment_type)` | Group-by on payment type |
+| `order_reviews(order_id)` | Join to orders |
+| `products(product_category_name)` | Category joins/groups |
+| `customers(customer_unique_id)` | Distinct-customer counts |
+| `customers(customer_state)`, `sellers(seller_state)` | Geographic grouping |
+
+(Primary keys are indexed automatically.)
+
+### 6.6 Optional views (use sparingly)
+
+A small number of **documented views** can reduce LLM errors on tricky metrics, e.g. an `order_totals` view (one row per order with item total, freight total, payment total) that avoids the row-multiplication trap. Views are *optional*: add them only if SQL evaluation (Phase 15) shows the LLM repeatedly gets the multi-join cases wrong. If added, they must appear in `explain_schema`, and must not hide the original tables.
+
+### 6.7 ER diagram
+
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ ORDERS : places
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    ORDERS ||--o{ ORDER_PAYMENTS : "paid by"
+    ORDERS ||--o{ ORDER_REVIEWS : "reviewed in"
+    PRODUCTS ||--o{ ORDER_ITEMS : "appears in"
+    SELLERS ||--o{ ORDER_ITEMS : sells
+    CATEGORY_TRANSLATION ||--o{ PRODUCTS : "names category of"
+
+    CUSTOMERS {
+        TEXT customer_id PK
+        TEXT customer_unique_id
+        TEXT customer_zip_code_prefix
+        TEXT customer_city
+        TEXT customer_state
+    }
+    ORDERS {
+        TEXT order_id PK
+        TEXT customer_id FK
+        TEXT order_status
+        TEXT order_purchase_timestamp
+        TEXT order_approved_at
+        TEXT order_delivered_carrier_date
+        TEXT order_delivered_customer_date
+        TEXT order_estimated_delivery_date
+    }
+    ORDER_ITEMS {
+        TEXT order_id PK
+        INTEGER order_item_id PK
+        TEXT product_id FK
+        TEXT seller_id FK
+        TEXT shipping_limit_date
+        REAL price
+        REAL freight_value
+    }
+    ORDER_PAYMENTS {
+        TEXT order_id PK
+        INTEGER payment_sequential PK
+        TEXT payment_type
+        INTEGER payment_installments
+        REAL payment_value
+    }
+    ORDER_REVIEWS {
+        TEXT review_id
+        TEXT order_id FK
+        INTEGER review_score
+        TEXT review_comment_title
+        TEXT review_comment_message
+        TEXT review_creation_date
+        TEXT review_answer_timestamp
+    }
+    PRODUCTS {
+        TEXT product_id PK
+        TEXT product_category_name FK
+        INTEGER product_name_length
+        INTEGER product_description_length
+        INTEGER product_photos_qty
+        REAL product_weight_g
+        REAL product_length_cm
+        REAL product_height_cm
+        REAL product_width_cm
+    }
+    SELLERS {
+        TEXT seller_id PK
+        TEXT seller_zip_code_prefix
+        TEXT seller_city
+        TEXT seller_state
+    }
+    CATEGORY_TRANSLATION {
+        TEXT product_category_name PK
+        TEXT product_category_name_english
+    }
+```
+
+### 6.8 Schema catalog (feeds `explain_schema`)
+
+Besides the DDL, maintain a hand-written **schema catalog** (`configs/schema_descriptions.yaml`) containing:
+
+- Table description (one sentence).
+- Column description, type, nullability, and **allowed values** for categorical columns (`order_status`, `payment_type`).
+- Relationships (join paths in plain language).
+- **Business-metric conventions** (what "customers", "revenue", "order value", "late delivery" mean).
+- Known pitfalls (row multiplication, NULL dates, data range).
+
+At runtime `explain_schema` combines the catalog with live introspection (`PRAGMA table_info`, `PRAGMA foreign_key_list`) so that descriptions can never drift from the real DB; a test fails if the catalog mentions a column that does not exist.
+
+---
+
+## 7. Policy Knowledge Base Design
+
+### 7.1 Documents
+
+**Recommended: 6 documents**, one per topic listed in the requirements. This is large enough for meaningful retrieval and small enough to author carefully.
+
+| File | Topic | Must contain (examples) |
+|---|---|---|
+| `refund_policy.md` | Refunds | Eligibility, refund window, refund method, timing, exclusions |
+| `delivery_policy.md` | Delivery | Shipping timelines, estimated delivery date, late delivery handling, tracking |
+| `cancellation_policy.md` | Cancellations | Cancel before approval / before shipping / **after shipping** (not possible → return process), seller-initiated cancellations |
+| `payment_policy.md` | Payments | Accepted methods (credit card, boleto, voucher, debit card), installments, payment failures |
+| `return_policy.md` | Returns | Return window, condition of goods, return shipping cost, defective items |
+| `customer_support_policy.md` | Support | Channels, response times, escalation, complaint handling |
+
+**Authoring rules**
+
+- Keep each document **400–900 words**, with clear `##` headings and short paragraphs (one rule per paragraph/bullet).
+- **Make policies consistent with the dataset** (e.g., mention the same payment types and order statuses that exist in the data), so combined questions make sense.
+- Include concrete, testable rules (numbers of days, conditions) rather than vague text; this makes evaluation possible.
+- Add a couple of **deliberate overlaps/near-duplicates** between documents (e.g., refund vs. return, cancel vs. refund) so retrieval evaluation is realistic.
+- Include a front-matter header and a line stating the document is **fictional, for academic use**.
+
+### 7.2 Document structure (template)
+
+```
+---
+doc_id: cancellation_policy
+title: Order Cancellation Policy
+version: 1.0
+last_updated: 2026-01-01
+language: en
+---
+
+# Order Cancellation Policy
+
+## 1. Scope
+## 2. Cancellation before shipping
+## 3. Cancellation after shipping
+## 4. Seller-initiated cancellation
+## 5. Refund after cancellation
+## 6. Exceptions
+```
+
+### 7.3 Loading, chunking, metadata
+
+| Step | Design |
+|---|---|
+| **Loading** | Read all `.md` files in `data/policies/`; parse front matter; validate that required fields exist |
+| **Chunking** | Split **by heading/section first** (a section = a natural policy rule group). If a section exceeds ~250 words, split further by paragraph with a small overlap (1 sentence). Typical chunk: 80–250 words |
+| **Chunk ID** | Stable and human-readable: `doc_id#section-slug` (e.g., `cancellation_policy#cancellation-after-shipping`). Stable IDs matter because the evaluation set refers to them |
+| **Metadata per chunk** | `chunk_id`, `doc_id`, `title`, `section_heading`, `version`, `source_path`, `char_start/char_end` (optional) |
+| **Context in chunk text** | Prepend `"{title} — {section_heading}"` to the text that is indexed, so a chunk about "Cancellation after shipping" is findable even if the body never repeats the phrase |
+| **Persistence** | Chunks saved to `data/processed/policy_chunks.jsonl`; index (BM25 tokens or embeddings) rebuilt by `scripts`-style command in `data_prep` |
+
+### 7.4 Retrieval approaches compared
+
+| Approach | How it works | Strengths | Weaknesses | Role |
+|---|---|---|---|---|
+| **Keyword search** | Match query words to chunk words | Trivial to build, transparent | No ranking by importance; no synonyms; sensitive to word forms | ❌ Not enough alone |
+| **TF-IDF / BM25** | Weighted term matching (BM25 adds length normalization and saturation) | Fast, no model, strong baseline on small, domain-specific text, explainable scores | No semantics: "money back" ≠ "refund" | ✅ **Baseline (MVP)** |
+| **Embedding-based semantic search** | Encode query and chunks with a sentence-embedding model; cosine similarity | Handles paraphrase and synonyms | Needs a model download; scores less interpretable; can return plausible-but-wrong passages | ✅ **Advanced (optional)** |
+| **Hybrid (BM25 + embeddings)** | Combine rankings (e.g., reciprocal rank fusion) | Usually best accuracy | More code and tuning | Optional stretch |
+
+**Recommendation:** start with **BM25** (a small library such as `rank_bm25`) over section-level chunks. Evaluate (Precision@K, Recall@K, MRR). **Only if** the evaluation shows meaningful failures on paraphrased questions, add a Sentence-Transformers retriever (a small model such as `all-MiniLM-L6-v2`, ~22M parameters) behind the same interface, and compare the two in the final report. With ~6 documents (~40–60 chunks), embeddings can be stored in a plain NumPy file; **no vector database is needed**.
+
+### 7.5 Retrieval behavior and "no relevant policy"
+
+- `search_policies` returns the top-K chunks (default K = 3) with `score` and metadata.
+- A **minimum score threshold** (calibrated on the retrieval test set) decides whether the result is "relevant". Below the threshold → return an empty result with a `no_relevant_policy` flag.
+- On empty/low-confidence retrieval, the assistant answers: *"I could not find a policy that covers this question"* and may suggest contacting support. It must **not** answer from general knowledge or invent rules.
+- BM25 scores are not normalized across queries, so calibrate the threshold empirically (e.g., choose the value that best separates answerable from unanswerable test questions), and re-calibrate if the retriever changes.
+
+### 7.6 Citing sources
+
+The final answer includes a source line per used chunk in a fixed format:
+
+> *Source: Order Cancellation Policy (`cancellation_policy`), section "Cancellation after shipping"*
+
+The API response also returns structured sources (`doc_id`, `title`, `section`, `chunk_id`, `score`, short snippet) so the UI can render them. The answer-generation prompt requires that policy statements be limited to the retrieved text and that each policy claim be attributable to a retrieved chunk.
+
+---
+
+## 8. System Architecture
+
+### 8.1 Component responsibilities
+
+| Component | Responsibility | Talks to |
+|---|---|---|
+| **User interface** (Streamlit) | Collect the question; display answer, route, tools used, SQL, policy sources | Backend API (HTTP) |
+| **Backend API** (FastAPI) | Validate requests, call the assistant orchestrator, format the response, handle errors, health check | UI, orchestrator |
+| **Assistant orchestrator** | Controls the pipeline: route → plan → tool calls → answer. Deterministic control flow (not an open-ended agent loop) | Router, LLM client, MCP client |
+| **Query router** | Predict `sql` / `policy` / `both` (+ confidence). Pluggable: rule-based baseline, TF-IDF classifier, fine-tuned transformer | Orchestrator |
+| **LLM client** | One thin wrapper over the chosen LLM provider (local or hosted). Used for SQL generation, SQL repair, and final answer generation | Orchestrator |
+| **SQL generation component** | Builds the prompt (schema context + rules + question), calls the LLM, extracts a single SQL statement; runs the repair loop on errors | LLM client, MCP client (`explain_schema`, `run_sql`) |
+| **MCP client** | Connects to the MCP server, lists tools, calls them, converts results/errors to Python objects | MCP server |
+| **MCP server** | Exposes `run_sql`, `search_policies`, `explain_schema`. **Thin layer**: validates input and delegates to core modules | Database module, retrieval module |
+| **SQL database** (SQLite file) | Stores Olist data; opened **read-only** by the server | MCP server (via database module) |
+| **Policy document storage** | Markdown files + chunk file + search index | MCP server (via retrieval module) |
+| **Response generation component** | LLM call that composes the final answer from *only* the tool outputs; enforces citation and "no invention" rules | LLM client |
+
+### 8.2 Key architectural decisions
+
+1. **Pipeline over free-form agent.** The orchestrator follows a fixed pipeline (router decides which tools run). This is easier to test, debug, and evaluate, and it makes the router experiment meaningful (the router *really* controls tool selection). The LLM does language work (SQL writing, answer writing), not control flow.
+2. **MCP server as a boundary.** All data access goes through MCP tools, as the professor requires. The server is a thin adapter; the real logic lives in plain Python modules (`database/`, `retrieval/`) that are unit-testable without MCP.
+3. **MCP transport: stdio.** The backend launches the MCP server as a subprocess and talks to it over stdio — the simplest transport, with no ports or networking to configure. The same server can also be attached to any other MCP client for the demo (optional), which shows that the tools are a reusable interface. (Check the current MCP Python SDK documentation for the exact client/transport API when implementing; pin the SDK version in `requirements.txt`.)
+4. **LLM provider abstraction.** One `LLMClient` interface; provider chosen in configuration (see §14). The assistant must work with a local model and with a hosted API by changing one setting.
+5. **Router is a plug-in.** The orchestrator depends on a `Router` interface (`predict(question) -> label, confidence`). Baseline, classical ML, and fine-tuned models all implement it. The assistant works before fine-tuning exists.
+6. **Stateless MVP.** Each `/chat` request is independent. Conversation memory is an optional extension.
+
+### 8.3 Communication summary
+
+```
+UI --HTTP/JSON--> FastAPI --function call--> Orchestrator
+Orchestrator --function call--> Router, LLM client
+Orchestrator --function call--> MCP client --MCP over stdio--> MCP server
+MCP server --function call--> database module (SQLite, read-only) / retrieval module (policy index)
+```
+
+---
+
+## 9. Architecture Diagrams
+
+### 9.1 Component architecture
+
+```mermaid
+flowchart LR
+    U[User] --> UI[Streamlit UI]
+    UI -->|HTTP JSON| API[FastAPI Backend]
+    API --> ORC[Assistant Orchestrator]
+
+    ORC --> RT[Query Router<br/>baseline / fine-tuned]
+    ORC --> LLM[LLM Client<br/>local or hosted]
+    ORC --> MC[MCP Client]
+
+    MC -->|MCP stdio| MS[MCP Server]
+    MS --> T1[run_sql]
+    MS --> T2[search_policies]
+    MS --> T3[explain_schema]
+
+    T1 --> DBM[Database module<br/>validator + read-only executor]
+    T3 --> DBM
+    T3 --> CAT[Schema catalog YAML]
+    DBM --> DB[(SQLite olist.db)]
+    T2 --> RET[Retrieval module<br/>BM25 / optional embeddings]
+    RET --> POL[(Policy chunks + index)]
+    POL --- DOCS[Policy .md files]
+
+    ORC -.logs.-> LOG[(Logs)]
+```
+
+### 9.2 Sequence — SQL-only question
+
+*"How many orders were delivered?"*
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Streamlit UI
+    participant API as FastAPI
+    participant ORC as Orchestrator
+    participant RT as Router
+    participant LLM as LLM
+    participant MCP as MCP Server
+    participant DB as SQLite (read-only)
+
+    User->>UI: "How many orders were delivered?"
+    UI->>API: POST /chat {question}
+    API->>ORC: answer(question)
+    ORC->>RT: predict(question)
+    RT-->>ORC: sql (confidence 0.97)
+    ORC->>MCP: explain_schema()
+    MCP-->>ORC: schema + conventions
+    ORC->>LLM: prompt(schema, rules, question)
+    LLM-->>ORC: SELECT COUNT(*) FROM orders WHERE order_status='delivered'
+    ORC->>MCP: run_sql(query)
+    MCP->>MCP: validate (SELECT only, allowlist, LIMIT)
+    MCP->>DB: execute (read-only, timeout)
+    DB-->>MCP: rows
+    MCP-->>ORC: columns, rows, row_count
+    ORC->>LLM: compose answer from SQL result only
+    LLM-->>ORC: "96,478 orders were delivered."
+    ORC-->>API: answer + route + tools_used + sql
+    API-->>UI: JSON
+    UI-->>User: answer, SQL shown, tools listed
+```
+
+### 9.3 Sequence — Policy-only question
+
+*"Can a customer cancel an order after shipping?"*
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Streamlit UI
+    participant API as FastAPI
+    participant ORC as Orchestrator
+    participant RT as Router
+    participant LLM as LLM
+    participant MCP as MCP Server
+    participant IDX as Policy index
+
+    User->>UI: "Can a customer cancel an order after shipping?"
+    UI->>API: POST /chat {question}
+    API->>ORC: answer(question)
+    ORC->>RT: predict(question)
+    RT-->>ORC: policy (confidence 0.93)
+    ORC->>MCP: search_policies(query, top_k=3)
+    MCP->>IDX: BM25 search
+    IDX-->>MCP: ranked chunks + scores
+    MCP-->>ORC: chunks with doc_id, section, score
+    alt relevant chunks found (score >= threshold)
+        ORC->>LLM: compose answer from retrieved chunks only
+        LLM-->>ORC: answer + source citation
+    else nothing relevant
+        ORC-->>ORC: "No policy found" answer (no LLM invention)
+    end
+    ORC-->>API: answer + route + tools_used + policy_sources
+    API-->>UI: JSON
+    UI-->>User: answer, source document shown
+```
+
+### 9.4 Sequence — Combined question
+
+*"How many orders were canceled, and can customers cancel an order after shipping?"*
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant API as FastAPI
+    participant ORC as Orchestrator
+    participant RT as Router
+    participant LLM as LLM
+    participant MCP as MCP Server
+    participant DB as SQLite (read-only)
+    participant IDX as Policy index
+
+    User->>API: POST /chat {question}
+    API->>ORC: answer(question)
+    ORC->>RT: predict(question)
+    RT-->>ORC: both (confidence 0.91)
+    ORC->>LLM: split into SQL sub-question and policy sub-question
+    LLM-->>ORC: sql_part, policy_part
+    par SQL branch
+        ORC->>MCP: explain_schema()
+        MCP-->>ORC: schema
+        ORC->>LLM: generate SQL for sql_part
+        LLM-->>ORC: SELECT COUNT(*) FROM orders WHERE order_status='canceled'
+        ORC->>MCP: run_sql(query)
+        MCP->>DB: execute
+        DB-->>MCP: rows
+        MCP-->>ORC: result
+    and Policy branch
+        ORC->>MCP: search_policies(policy_part)
+        MCP->>IDX: BM25 search
+        IDX-->>MCP: chunks
+        MCP-->>ORC: chunks
+    end
+    ORC->>LLM: compose one answer from SQL result + policy chunks only
+    LLM-->>ORC: merged answer with SQL figure and policy citation
+    ORC-->>API: answer + both tool traces
+    API-->>User: JSON (answer, sql, sources)
+```
+
+> The "par" branches may simply run sequentially in the MVP; parallel execution is an optimization.
+
+---
+
+## 10. MCP Tools Description
+
+The MCP server (built with the **official MCP Python SDK**, package `mcp`, using its high-level server API) registers exactly three tools. Each tool has: a clear name, a precise natural-language description (the LLM/clients read it), a typed input schema, and a structured output. Tool functions are **thin wrappers** that validate arguments and call core modules.
+
+### 10.1 `run_sql`
+
+| Aspect | Specification |
+|---|---|
+| **Purpose** | Execute one safe, read-only SQL query against the Olist SQLite database |
+| **Input** | `query` (string, required), `max_rows` (int, optional, default 100, capped by server config) |
+| **Pipeline** | 1) parse & validate (§19) → 2) apply row limit → 3) execute on a read-only connection with timeout → 4) serialize rows |
+| **Success output** | `{ "columns": [...], "rows": [[...], ...], "row_count": n, "truncated": bool, "executed_sql": "..." }` |
+| **Error output** | `{ "error": { "type": "validation_error" \| "sql_error" \| "timeout", "message": "...", "hint": "..." } }` with the MCP error flag set, so the orchestrator can trigger a repair attempt |
+| **Never does** | Write, create, alter, drop, attach, pragma-modify, multi-statement execution, load extensions |
+
+Example call and result:
+
+```json
+{ "tool": "run_sql",
+  "arguments": { "query": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status = 'delivered'" } }
+```
+```json
+{ "columns": ["delivered_orders"], "rows": [[96478]], "row_count": 1,
+  "truncated": false, "executed_sql": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status = 'delivered' LIMIT 100" }
+```
+
+### 10.2 `search_policies`
+
+| Aspect | Specification |
+|---|---|
+| **Purpose** | Retrieve the most relevant policy passages for a question |
+| **Input** | `query` (string, required), `top_k` (int, optional, default 3, max 10), `doc_id` (string, optional filter) |
+| **Output** | `{ "results": [ { "chunk_id", "doc_id", "title", "section", "text", "score" } ], "no_relevant_policy": bool }` |
+| **Behavior** | Runs the configured retriever (BM25 baseline); applies the relevance threshold; returns an empty list with `no_relevant_policy = true` when nothing passes |
+| **Never does** | Generate text, summarize, or answer; it only retrieves |
+
+Example:
+
+```json
+{ "tool": "search_policies",
+  "arguments": { "query": "cancel an order after it has shipped", "top_k": 3 } }
+```
+```json
+{ "results": [ { "chunk_id": "cancellation_policy#cancellation-after-shipping",
+                 "doc_id": "cancellation_policy",
+                 "title": "Order Cancellation Policy",
+                 "section": "Cancellation after shipping",
+                 "text": "…",
+                 "score": 7.42 } ],
+  "no_relevant_policy": false }
+```
+
+### 10.3 `explain_schema`
+
+| Aspect | Specification |
+|---|---|
+| **Purpose** | Describe the database: tables, columns, types, meanings, allowed values, relationships, conventions |
+| **Input** | `table_name` (string, optional): if omitted, returns a compact overview of all tables; if given, returns full detail for that table |
+| **Output** | Structured text/JSON: table descriptions, columns (name, type, nullable, description, allowed values), primary/foreign keys, join paths, business-metric conventions, pitfalls |
+| **Source** | Merge of live DB introspection (truth for names/types/keys) and the hand-written catalog (meanings, conventions) |
+| **Never does** | Return row data (except tiny, curated value lists such as the allowed `order_status` values) |
+
+### 10.4 Server-level requirements
+
+- **Allowed tables:** only the project tables; internal SQLite tables (`sqlite_master`, etc.) are blocked for `run_sql`.
+- **Logging:** each tool call logged with tool name, arguments (query text), duration, outcome. Never log secrets.
+- **Errors:** never crash the server; convert exceptions to structured tool errors.
+- **Configuration:** DB path, policy paths, limits (row cap, timeout, `top_k` max) read from `configs/settings.yaml` / environment.
+- **Testing:** tools tested directly as Python functions (unit tests) *and* through a real MCP client session (one integration test).
+
+---
+
+## 11. Query Routing Design
+
+### 11.1 Role
+
+Given the user question, output one of `sql`, `policy`, `both`, plus a confidence value. The orchestrator uses the label to decide which tool branch(es) to run.
+
+| Label | Meaning | Examples |
+|---|---|---|
+| `sql` | Answerable from database data (facts, counts, metrics) | "Top 5 sellers by revenue?", "Average review score in 2017?" |
+| `policy` | Answerable from policy text (rules, procedures, eligibility) | "How long do I have to return an item?" |
+| `both` | Needs a data fact **and** a rule | "How many orders were canceled and what is the cancellation policy?" |
+
+**Labeling guidelines** (write them down; they make the dataset consistent):
+
+- Label by **information needed**, not by words used. "Why are there so many canceled orders?" cannot be answered by either source → treat as out-of-scope handling (see §11.4), not as a fourth label.
+- Questions about *rules* about a status (e.g., "can a *shipped* order be canceled?") are `policy`, even if the word "orders" appears.
+- A question is `both` only if answering it fully requires **at least one SQL result and at least one policy passage**.
+
+### 11.2 Router implementations (ordered by effort)
+
+| Level | Router | Description | Effort | Phase |
+|---|---|---|---|---|
+| R0 | **Rule-based baseline** | Keyword/pattern lists with priority rules | Very low | MVP |
+| R1 | **TF-IDF + Logistic Regression** (scikit-learn) | Classical ML on the training set; fast, explainable | Low | Experiment baseline |
+| R2 | **Fine-tuned small transformer** | e.g., DistilBERT-class model fine-tuned for 3-way classification | Medium | Experiment (main) |
+| R3 | *(Optional)* **Zero/few-shot LLM router** | Prompt the LLM to classify | Low code, slower/costlier at runtime | Optional comparison |
+
+### 11.3 Baseline rule-based router (initial implementation)
+
+1. Normalize the question (lowercase, strip punctuation).
+2. Compute two scores:
+   - **SQL cues:** "how many", "count", "number of", "total", "average", "sum", "most", "highest", "lowest", "top", "per month/year", "by state/category/seller", "percentage", "list", numeric/date phrases ("in 2017").
+   - **Policy cues:** "policy", "refund", "return", "cancel*" combined with modal verbs, "can a customer", "am I allowed", "eligible", "how long do", "deadline", "rules", "terms", "procedure", "what happens if", "warranty", support-related words.
+3. Decision:
+   - Both scores above threshold → `both`.
+   - Only SQL → `sql`; only policy → `policy`.
+   - Neither → default (`policy` or `sql` is arbitrary; better: return `both` with low confidence, so that the assistant tries tools and relies on its "no information" fallback).
+4. Output a pseudo-confidence (e.g., the cue-score margin), useful for later error analysis.
+
+**Known weaknesses (to document in the report):** keyword overlap ("cancel" appears in SQL and policy questions), paraphrase, conjunctions that look like `both` but are not. These failures motivate the fine-tuning experiment.
+
+### 11.4 Edge cases
+
+| Case | Handling |
+|---|---|
+| Ambiguous question ("Tell me about cancellations") | Router returns `both` (low confidence); assistant answers with the SQL count **and** policy, or asks a clarification if confidence is below a threshold (optional) |
+| Out-of-scope question | Not a router label. The assistant tries the routed tool; empty/irrelevant results trigger a clear "cannot answer from available sources" response. The `no_relevant_policy` flag and SQL "unsupported question" status are the safety nets |
+| Router wrong but tool still returns something | Mitigated by groundedness prompts and by showing the route and tools in the UI |
+| Low-confidence prediction | Fallback to `both` (costlier but safer) — configurable |
+
+---
+
+## 12. Text-to-SQL Design
+
+### 12.1 Recommended starting approach
+
+| Option | Pros | Cons | Verdict |
+|---|---|---|---|
+| **General instruction-tuned LLM + schema prompting** | No training; flexible; handles new questions; fast to build | Needs a decent model; can hallucinate columns | ✅ **Start here** |
+| Pretrained text-to-SQL model | Specialized | Often trained on benchmark schemas (Spider), weaker on custom business logic, harder to run | ⚠️ Optional comparison |
+| Fine-tuned small text-to-SQL model | Can match a narrow domain | Needs a good (question, SQL) dataset; training cost; not needed for MVP | ❌ Not for first version (see §13) |
+
+**Decision:** a **general instruction-tuned LLM with schema prompting and a few-shot example set**. Prefer a code-capable model (a 7B-class coder model run locally, or a hosted model). No fine-tuning for the first working version.
+
+### 12.2 How the schema reaches the LLM
+
+1. At assistant start-up, the orchestrator calls `explain_schema()` once and caches the result (the schema is static).
+2. The SQL prompt contains, in this order:
+   1. **Role and rules** (SQLite dialect, SELECT only, one statement, use only listed tables/columns, never guess column names).
+   2. **Compact schema**: tables, columns with types, keys, join paths (the schema is small, so the **entire** schema fits in the prompt; no schema retrieval needed).
+   3. **Conventions**: definitions (customers = `customer_unique_id`; allowed `order_status` values; "order value" definition; how to handle dates/"late"; data range 2016–2018).
+   4. **Few-shot examples**: 8–12 curated (question, SQL) pairs covering count, aggregate, group-by, join, date, top-N, and the multi-join pitfall.
+   5. **The user question** (or the SQL sub-question for `both`).
+3. The LLM must output **only SQL** (or a structured "UNSUPPORTED: reason" token for questions the schema cannot answer).
+
+### 12.3 Role of `explain_schema`
+
+It is the **single source of truth** for what the model may use. Benefits: avoids hard-coding schema text in prompts; guarantees prompts match the real DB; lets the assistant answer "what data do you have?" questions directly; and lets you show the tool in the demo as a real MCP interaction (not decoration).
+
+### 12.4 Validation (before execution)
+
+Performed inside `run_sql` (and optionally earlier by the orchestrator for fast feedback):
+
+1. Extract a single statement; reject multiple statements (semicolon-separated).
+2. Parse with an SQL parser (SQLite dialect); reject on parse failure.
+3. Allow only `SELECT` (and `WITH … SELECT`); reject anything else, including `PRAGMA`, `ATTACH`, `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `REPLACE`, `VACUUM`.
+4. Check that all referenced tables are in the allowlist and no system tables are used.
+5. Enforce a row limit (add `LIMIT` if absent for non-aggregate queries; cap results).
+6. (Optional) Check that referenced columns exist, to give a precise error message to the repair loop.
+
+### 12.5 Safe execution
+
+Read-only connection (URI `mode=ro`), `query_only` pragma, SQLite authorizer allowing only read operations, execution timeout (progress handler), row cap, no extension loading. Details in §19.
+
+### 12.6 Returning results and handling errors
+
+| Situation | Handling |
+|---|---|
+| Success | Return columns, rows, row count, truncation flag; the orchestrator passes a compact version (e.g., first 20 rows + row count) to the answer-generation prompt |
+| Validation error (non-SELECT, unknown table) | **No repair for safety violations** — return a refusal-style message ("I can only run read-only questions") |
+| SQL error (bad column, syntax) | **Repair loop: max 2 retries**. Send the LLM the question, the failed SQL, and the exact error; ask for a corrected query. After 2 failures return a graceful "I could not generate a valid query" |
+| Empty result | The answer must say "no matching records" explicitly (not invent a number) |
+| Unsupported question (needs data not in schema, e.g., "customer phone numbers") | The LLM emits `UNSUPPORTED`; assistant explains what data **is** available (using the schema description) |
+| Timeout | Return an error; suggest narrowing the question |
+| Ambiguity (e.g., "revenue") | The model uses the documented convention and **states the assumption** in the answer |
+
+### 12.7 Known text-to-SQL pitfalls to cover with examples/tests
+
+| Pitfall | Example | Mitigation |
+|---|---|---|
+| Valid SQL, wrong meaning | "customers" counted as `customer_id` rather than `customer_unique_id` | Convention in schema catalog + few-shot + gold tests |
+| **Row multiplication** across 1-to-many joins | Summing `payment_value` after joining items and payments | Few-shot example with aggregation per order in a subquery/CTE; optional `order_totals` view |
+| Wrong string literals | `'cancelled'` vs `'canceled'` | Allowed values in the catalog |
+| NULL date handling | "average delivery time" including undelivered orders | Convention: filter to `delivered` and non-null dates |
+| Date arithmetic in SQLite | Using non-SQLite functions | Prompt states SQLite dialect + `julianday`/`strftime` examples |
+| "Top" without ordering/limit | — | Rule: always `ORDER BY … DESC LIMIT n` |
+
+---
+
+## 13. Fine-Tuning Strategy
+
+### 13.1 Option analysis
+
+The professor requires **either** a small text-to-SQL model **or** a query routing model.
+
+| Criterion | A. Small text-to-SQL model | B. Query routing model |
+|---|---|---|
+| Task difficulty | Hard (generation, schema-specific logic) | Easy (3-class classification) |
+| Training data needed | Hundreds to thousands of verified (question, SQL) pairs for this schema | A few hundred labeled questions |
+| Data creation effort | High: every SQL must be written/verified | Low–medium: labeling is quick |
+| Model size & compute | 0.5B–1B+ generative model; heavier fine-tuning, even if parameter-efficient | ~66M–140M encoder; trains in minutes on a free GPU, even a CPU for tiny models |
+| Evaluation | Execution accuracy against gold results (needs gold SQL) | Accuracy/precision/recall/F1/confusion matrix |
+| Risk of failing to beat baseline | High (a good general LLM + schema prompt is a strong baseline) | Medium (baseline rules are weak, so improvement is realistic) |
+| Integration | Replaces part of the SQL generator | Drop-in for the router |
+| Fit with this project | Possible stretch | ✅ **Natural fit** |
+
+**Recommendation: Option B — query router fine-tuning.** It is cheap, measurable, clearly scoped, directly integrated in the architecture (the router is already a plug-in), and gives a meaningful baseline-vs-improved comparison. Text-to-SQL fine-tuning is listed as a future improvement (§25).
+
+### 13.2 Experiment design
+
+**Research question:** *Does a fine-tuned small transformer route questions more accurately than (a) the rule-based baseline and (b) TF-IDF + logistic regression?*
+
+| Component | Specification |
+|---|---|
+| **Baselines** | R0 rule-based router; R1 TF-IDF + Logistic Regression; (optional) R3 few-shot LLM |
+| **Improved model** | R2: fine-tuned pretrained encoder with a 3-class head |
+| **Suggested model** | `distilbert-base-uncased` (~66M parameters) as the default; `bert-base-uncased` (~110M) or a small DeBERTa-style model (~140M) as optional comparisons. Keep to ≤ ~150M parameters |
+| **Hardware** | Google Colab free tier (T4 GPU) or Kaggle notebook GPU; a few minutes per run for this data size |
+| **Isolation** | Everything lives in `finetuning/router/`. The main assistant never imports from it, except for loading a saved model directory through the `ModelRouter` class. The assistant works with R0 before this experiment exists |
+
+### 13.3 Dataset creation
+
+**Format** (JSONL, one example per line):
+
+```json
+{"id": "r-0001", "question": "How many orders were canceled in 2017?", "label": "sql", "source": "template", "template_id": "count_status_year"}
+{"id": "r-0002", "question": "Can I return a product after 30 days?", "label": "policy", "source": "manual", "template_id": null}
+{"id": "r-0003", "question": "How many orders were canceled and can I cancel after shipping?", "label": "both", "source": "llm_paraphrase", "template_id": "both_count_policy"}
+```
+
+**Size target:** ~900–1,200 questions, balanced (~300–400 per class). More than ~1,500 is unnecessary for a 3-class problem.
+
+**How to build it (mixed sources to reduce artificial patterns):**
+
+1. **Handwritten seed questions** (~150–200), written by you, covering varied styles (short, long, informal, typos).
+2. **Template expansion** (~300–400): templates with slots (metrics × entities × time ranges for `sql`; policy topics × question forms for `policy`; concatenations of one of each for `both`).
+3. **LLM paraphrasing** (~300–400): ask an LLM to rewrite seed questions in different styles; **manually review** a sample of at least 20–30% for label correctness.
+4. **Hard cases (~15%)**: same words, different labels (e.g., "How many orders were canceled?" → `sql`; "Can I cancel an order?" → `policy`), `both` questions with the SQL part second or phrased implicitly, questions with typos.
+5. **Deduplicate** (exact and near-duplicate) and apply labeling guidelines (§11.1).
+
+**Split strategy (important to avoid leakage):**
+
+| Split | Share | Notes |
+|---|---|---|
+| Train | 70% | Used for fitting |
+| Validation | 15% | Model selection, early stopping, hyperparameters |
+| Test | 15% | **Touched once**, for final reporting |
+
+- Stratify by label.
+- **Split by `template_id`/paraphrase group**, not by individual rows, so paraphrases of one question cannot appear in both train and test.
+- **Additionally**, keep a **small handwritten "challenge" test set** (~60–90 questions, never used in training or template generation) to measure generalization to real wording.
+- Fix the random seed and store split files (`train.jsonl`, `val.jsonl`, `test.jsonl`, `challenge.jsonl`) in version control (they are small).
+
+### 13.4 Training approach
+
+| Item | Suggestion |
+|---|---|
+| Task framing | Sequence classification, 3 labels |
+| Input | Question text only (max length ≈ 64 tokens is enough) |
+| Fine-tuning | Full fine-tuning of the small encoder (cheap at this size); parameter-efficient methods (LoRA) are unnecessary here |
+| Hyperparameters (starting point) | Learning rate 2e-5 to 5e-5, batch size 16–32, 3–5 epochs, weight decay ~0.01, warmup ~10% |
+| Selection | Best validation macro-F1 |
+| Reproducibility | Run with 3 seeds; report mean ± standard deviation |
+| Output | Saved model + tokenizer directory (not committed if large; document how to regenerate or where it is stored) |
+| Tracking | Minimal: a `results.csv` + saved config per run. Optional: TensorBoard or Weights & Biases (free tier) if you want curves for the report |
+
+### 13.5 Evaluation and comparison
+
+- Metrics: accuracy, per-class and macro precision/recall/F1, confusion matrix (see §18.1).
+- Evaluate **all routers on the same test and challenge sets**.
+- Report a comparison table, plus **error analysis**: list misclassified examples and categorize failures (keyword confusion, `both` detection, ambiguity, typos).
+- Report latency per prediction (baseline ≈ instant; fine-tuned model on CPU should still be tens of ms).
+- Also test **downstream impact**: end-to-end tool-selection accuracy using R0 vs. R2 on the end-to-end test set (§18.4).
+- Discuss honestly: if the fine-tuned model does not beat TF-IDF+LR, that is a valid, reportable result (explain why: small data, easy patterns, label noise).
+
+Example result table (structure only):
+
+| Router | Test acc. | Macro-F1 | Challenge macro-F1 | Latency |
+|---|---|---|---|---|
+| R0 Rule-based | … | … | … | … |
+| R1 TF-IDF + LR | … | … | … | … |
+| R2 Fine-tuned DistilBERT | … | … | … | … |
+| R3 Few-shot LLM *(optional)* | … | … | … | … |
+
+---
+
+## 14. Technology Stack
+
+| Technology | Why / what for | Used by | MVP? |
+|---|---|---|---|
+| **Python 3.11+** | Main language; matches all libraries | Everything | ✅ Required |
+| **SQLite** (stdlib `sqlite3`) | Database engine; read-only open mode, authorizer, query timeout, no server | `database/`, MCP server | ✅ Required |
+| **pandas** | Read/clean CSVs and bulk-load into SQLite | `data_prep/` | ✅ Required |
+| **SQLAlchemy** | Not needed: stdlib `sqlite3` gives direct control over read-only mode and authorizer, and pandas can write to SQLite directly. Adding an ORM adds abstraction without benefit here | — | ❌ Skipped (revisit only if moving to PostgreSQL) |
+| **sqlglot** | Parse and inspect SQL (statement type, referenced tables) for validation | `database/sql_validator.py` | ✅ Recommended (small dependency; strongest validation) |
+| **MCP Python SDK (`mcp`)** | Official SDK to build the MCP server and the client | `mcp_server/`, `mcp_client/` | ✅ Required (professor) |
+| **FastAPI + Uvicorn** | HTTP API with validation (Pydantic) and automatic docs | `api/` | ✅ Required |
+| **Pydantic** | Request/response schemas, settings validation (installed with FastAPI) | `api/`, `config` | ✅ Required |
+| **Streamlit** | Fast demo UI in pure Python | `frontend/` | ✅ Required for demo (a minimal HTML page is an acceptable alternative) |
+| **LLM runtime** | Either **Ollama** (local, free, offline) with an instruction-tuned coder-capable model, **or** a hosted LLM API (via API key in environment variable). Keep behind `LLMClient` | `llm/` | ✅ Required (one of the two) |
+| **httpx / provider SDK** | Call the LLM provider | `llm/` | ✅ Required |
+| **rank_bm25** | BM25 baseline retrieval | `retrieval/` | ✅ Required |
+| **scikit-learn** | TF-IDF + logistic regression router baseline; metrics (precision/recall/F1, confusion matrix); data splitting | `routing/`, `evaluation/`, `finetuning/` | ✅ Required for experiment; light |
+| **Hugging Face Transformers + Datasets + PyTorch** | Fine-tune and run the router model | `finetuning/`, `routing/model_router.py` | Experiment track (not needed to run the MVP) |
+| **Sentence-Transformers** | Embedding-based retrieval | `retrieval/semantic_retriever.py` | ⭕ Optional |
+| **NumPy** | Store/compare embeddings | `retrieval/` | ⭕ Optional (comes with pandas) |
+| **PyYAML** | Config and schema catalog | `config`, `database/` | ✅ Required |
+| **pytest** | Unit and integration tests | `tests/` | ✅ Required |
+| **Git + GitHub** | Version control, collaboration, submission | Whole project | ✅ Required |
+| **python-dotenv** (or env vars) | Load LLM keys/config from `.env` | `config` | ✅ Recommended |
+| **TensorBoard / Weights & Biases** | Training curves | `finetuning/` | ⭕ Optional |
+| **Google Colab / Kaggle** | Free GPU for fine-tuning | `finetuning/` notebooks | ⭕ Optional (strongly recommended for R2) |
+
+**Deliberately not used:** Docker, Kubernetes, Redis, LangChain/LlamaIndex or other orchestration frameworks, vector databases, cloud infrastructure. None provides a clear benefit for a ~100k-row, single-user, local demo, and each would add setup and failure risk. (If the demo machine setup becomes painful, Docker could be reconsidered as an *optional* packaging step, not as an architectural component.)
+
+**Dependency files:** `requirements.txt` (MVP: everything needed to run the assistant, with pinned versions) and `finetuning/router/requirements.txt` (heavy training dependencies, installed only in the experiment environment, e.g., Colab).
+
+---
+
+## 15. Project Folder Structure
+
+```
+ecommerce-policy-assistant/
+├── README.md                      # This document (single documentation file)
+├── requirements.txt               # Pinned runtime dependencies (MVP)
+├── .env.example                   # Template for LLM provider settings (no secrets)
+├── .gitignore                     # Ignores data/raw, DB file, .env, model weights, caches
+│
+├── configs/
+│   ├── settings.yaml              # Paths, limits (row cap, timeout, top_k), router choice, retriever choice, LLM provider/model name
+│   └── schema_descriptions.yaml   # Hand-written schema catalog (descriptions, allowed values, conventions)
+│
+├── data/
+│   ├── raw/                       # Olist CSVs (downloaded manually; NOT committed)
+│   ├── processed/                 # olist.db and policy_chunks.jsonl, index files (NOT committed; reproducible)
+│   └── policies/                  # The 6 policy documents (.md) — committed
+│
+├── data_prep/                     # Dataset and database preparation (run as scripts)
+│   ├── schema.sql                 # DDL: tables, PKs, FKs, indexes
+│   ├── verify_schema.py           # Compares CSV headers/counts/keys with expected schema; prints report
+│   ├── build_database.py          # Clean CSVs → create olist.db → validate → build report
+│   └── build_policy_index.py      # Load policies → chunk → build retrieval index
+│
+├── src/
+│   └── assistant/
+│       ├── __init__.py
+│       ├── config.py              # Loads settings.yaml + env vars into typed settings
+│       ├── logging_setup.py       # Structured logging configuration
+│       │
+│       ├── database/              # Database management (no MCP/LLM knowledge)
+│       │   ├── connection.py      # Read-only connection factory, authorizer, timeout
+│       │   ├── sql_validator.py   # Statement type check, table allowlist, limit enforcement
+│       │   ├── executor.py        # Validate → execute → serialize results/errors
+│       │   └── schema_catalog.py  # Live introspection + catalog merge for explain_schema
+│       │
+│       ├── retrieval/             # Policy retrieval (no MCP/LLM knowledge)
+│       │   ├── loader.py          # Parse policy files and front matter
+│       │   ├── chunker.py         # Section-based chunking + metadata + stable chunk IDs
+│       │   ├── base.py            # Retriever interface
+│       │   ├── bm25_retriever.py  # Baseline retriever
+│       │   └── semantic_retriever.py   # OPTIONAL embedding retriever (same interface)
+│       │
+│       ├── mcp_server/            # MCP server (thin adapter)
+│       │   ├── server.py          # Registers tools, starts server (stdio)
+│       │   └── tools.py           # run_sql, search_policies, explain_schema → call database/ and retrieval/
+│       │
+│       ├── mcp_client/
+│       │   └── client.py          # Starts/connects to server, lists tools, calls tools, error mapping
+│       │
+│       ├── llm/                   # LLM integration
+│       │   ├── client.py          # LLMClient interface + provider implementations (local / hosted)
+│       │   └── prompts.py         # Prompt templates: SQL generation, SQL repair, question splitting, answer composition
+│       │
+│       ├── routing/               # Query routing
+│       │   ├── base.py            # Router interface: predict(question) → (label, confidence)
+│       │   ├── rule_router.py     # R0 baseline
+│       │   ├── tfidf_router.py    # R1 (loads a saved scikit-learn pipeline) — optional at runtime
+│       │   └── model_router.py   # R2 (loads a fine-tuned model directory) — optional at runtime
+│       │
+│       ├── text2sql/
+│       │   └── generator.py       # Prompt assembly, SQL extraction, UNSUPPORTED handling, repair loop
+│       │
+│       ├── orchestration/
+│       │   ├── assistant.py       # Main pipeline: route → tools → answer; builds trace
+│       │   └── models.py          # Data classes: AssistantResult, ToolTrace, PolicySource, etc.
+│       │
+│       └── api/
+│           ├── main.py            # FastAPI app, endpoints, error handlers
+│           └── schemas.py         # Pydantic request/response models
+│
+├── frontend/
+│   └── streamlit_app.py           # Demo UI calling the FastAPI backend
+│
+├── finetuning/
+│   └── router/                    # Fully separate experiment track
+│       ├── README_NOTE.md         # (Do NOT create — see note below)
+│       ├── requirements.txt       # Training dependencies (Transformers, PyTorch, etc.)
+│       ├── data/                  # train/val/test/challenge .jsonl + generation scripts
+│       ├── build_dataset.py       # Templates + paraphrase merge + dedup + split
+│       ├── train_baseline_tfidf.py# R1 training + saved pipeline
+│       ├── train_transformer.py   # R2 fine-tuning script (also runnable from Colab notebook)
+│       ├── notebooks/             # Colab/Kaggle notebook version of training
+│       └── results/               # Metrics CSV/JSON, confusion matrices, plots
+│
+├── evaluation/
+│   ├── datasets/
+│   │   ├── router_eval.jsonl      # (points to finetuning test/challenge or copies)
+│   │   ├── sql_gold.jsonl         # question + gold SQL (+ cached gold result)
+│   │   ├── retrieval_gold.jsonl   # question + relevant chunk IDs
+│   │   └── e2e_eval.jsonl         # End-to-end test set
+│   ├── eval_router.py
+│   ├── eval_sql.py
+│   ├── eval_retrieval.py
+│   ├── eval_e2e.py
+│   └── results/                   # Saved metrics, tables, error analyses (committed for the report)
+│
+└── tests/
+    ├── test_sql_validator.py      # Safety tests: destructive/multi-statement/injection attempts
+    ├── test_executor.py           # Read-only enforcement, limits, timeout
+    ├── test_schema_catalog.py     # Catalog matches real DB
+    ├── test_chunker.py
+    ├── test_retriever.py
+    ├── test_router.py
+    ├── test_mcp_tools.py          # Direct tool function tests + one real MCP session test
+    ├── test_orchestrator.py       # With a fake LLM client (deterministic)
+    └── test_api.py                # FastAPI TestClient
+```
+
+> **Note:** remove the `README_NOTE.md` line above from your actual repository: the project must contain **only one** documentation file (`README.md`). It appears in the tree solely to remind you that experiment notes belong in this README (§13) and in `finetuning/router/results/`, not in extra Markdown files. Policy documents in `data/policies/` are data, not documentation.
+
+### Responsibilities and dependency rules
+
+| Directory | Responsibility | May depend on |
+|---|---|---|
+| `data_prep/` | One-off data/DB/index building | `pandas`, `database/` (optional) |
+| `database/` | All SQLite access and safety | stdlib, `sqlglot` |
+| `retrieval/` | Policy loading, chunking, search | `rank_bm25`, optionally `sentence-transformers` |
+| `mcp_server/` | Expose tools | `database/`, `retrieval/` (never `llm/` or `routing/`) |
+| `mcp_client/` | Call tools | MCP SDK |
+| `llm/` | Talk to the LLM | HTTP/SDK only |
+| `routing/` | Predict route | scikit-learn / Transformers (lazy-loaded) |
+| `text2sql/` | Build SQL from questions | `llm/`, `mcp_client/` |
+| `orchestration/` | Pipeline control | `routing/`, `text2sql/`, `llm/`, `mcp_client/` |
+| `api/` | HTTP layer | `orchestration/` |
+| `frontend/` | UI | HTTP only (talks to API, never to DB or tools directly) |
+| `finetuning/`, `evaluation/` | Experiments and measurement | May import `assistant.*`; **nothing in `src/` imports them** |
+
+**Dependency direction:** `frontend → api → orchestration → (routing, text2sql, llm, mcp_client) → mcp_server → (database, retrieval)`. No cycles.
+
+**Run commands** (conceptual): build DB → build policy index → start API (it launches the MCP server subprocess) → start Streamlit UI; evaluation scripts are run independently.
+
+---
+
+## 16. Development Roadmap
+
+> Suggested total effort: **6–8 weeks** at part-time student pace. Adjust to your deadline. **Do not start a phase before the previous phase's completion criteria are met.** Phases 0–12 form the **MVP**; phases 13–14 are the required experiment and evaluation; phases 15–17 close the project.
+
+| # | Phase | Objective | Key tasks | Expected output | Depends on | Completion criteria |
+|---|---|---|---|---|---|---|
+| **0** | Project setup | A clean, reproducible repo | Create repo, folder structure, virtual environment, `requirements.txt`, `.gitignore`, `.env.example`, config loader, logging setup, pytest runs | Empty but runnable skeleton | — | `pytest` runs (even with 0 tests); config loads; repo pushed to GitHub |
+| **1** | Dataset acquisition & exploration | Know the real data | Download the Olist dataset; place in `data/raw/`; run `verify_schema.py`; explore with pandas: nulls, duplicates, key uniqueness, status values, date ranges; **reconcile with §5/§6** | Verification report; updated schema decisions (review key, category translation gaps) | 0 | Report reviewed; §6 table design confirmed or corrected against real CSVs |
+| **2** | Database creation | Clean SQLite DB | Write `schema.sql`; write `build_database.py` (clean → load → FK check → indexes); build report | `data/processed/olist.db` + build report | 1 | Row counts match CSVs (minus documented drops); FK check passes; sanity queries (e.g., delivered orders count) give plausible values; rebuild from scratch works with one command |
+| **3** | Policy document preparation | Policy knowledge base | Write 6 policy documents with consistent rules; add front matter; peer-review for contradictions | `data/policies/*.md` | 1 (for consistency with statuses/payment types) | All 6 docs exist, each 400–900 words, with headings; rules are concrete and non-contradictory |
+| **4** | SQL tool (core module) | Safe SQL execution | Implement read-only connection, validator, executor; write destructive-SQL tests | `database/` module + tests | 2 | All safety tests pass (INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH/multi-statement/comments tricks are blocked); valid SELECTs return correct rows; timeout & row cap work |
+| **5** | Policy search (core module) | Working retrieval | Loader, chunker, BM25 retriever, index build, threshold calibration plan | `retrieval/` module + tests; chunks file | 3 | Searching 10 hand-picked questions returns the expected chunk in top 3 for at least ~8/10; "no relevant policy" works for an off-topic query |
+| **6** | Schema explanation tool | Schema context for SQL generation | Write `schema_descriptions.yaml`; implement introspection + merge; test catalog-vs-DB consistency | `database/schema_catalog.py` + catalog + test | 2 | Output lists every table/column with meaning, allowed values, relationships; consistency test passes |
+| **7** | MCP server | Expose the three tools | Implement `server.py` and `tools.py` with the official SDK; structured errors; logging | Running MCP server | 4, 5, 6 | A real MCP client session lists 3 tools and successfully calls each (integration test); errors come back structured, server never crashes |
+| **8** | Query router (baseline) | Working R0 router | Implement `Router` interface and rule-based router; write 40–60 labeled quick tests | `routing/` module | — (can be done in parallel with 4–7) | Baseline reaches a sensible first accuracy on your quick set; failure cases documented |
+| **9** | LLM integration | Reliable LLM access | Choose provider (local Ollama or hosted); implement `LLMClient`; write prompt templates; connectivity and timeout handling; fake client for tests | `llm/` module | 0 | Simple prompt round-trip works; swapping provider requires only config change; fake client available for tests |
+| **10** | Assistant orchestration | End-to-end pipeline | MCP client; text-to-SQL generator with repair loop; answer composition; policy "not found" behavior; combined-question splitting; trace objects | `orchestration/` + `text2sql/` + `mcp_client/` | 7, 8, 9 | CLI/test run answers the 8 example questions from §3 correctly with correct tool selection; failures handled gracefully |
+| **11** | API development | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
+| **12** | Frontend development | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
+| — | **MVP milestone** | Working assistant | — | End-to-end demo of all three question types | 0–12 | You can demo SQL, policy, combined, and "no answer" questions live |
+| **13** | Fine-tuning experiment | Router experiment | Build dataset (§13.3), R1 baseline, R2 fine-tuning on Colab/Kaggle, evaluate, integrate `model_router.py` behind a config switch | `finetuning/router/` + saved model + metrics | 8 (baseline), MVP running | Test/challenge metrics produced for R0, R1, R2; model loadable by the assistant via config; assistant still works with R0 |
+| **14** | Evaluation | Measure everything | Build evaluation datasets; implement 4 eval scripts; run; error analysis; (optional) retrieval upgrade comparison | `evaluation/` + results | MVP (+13 for router comparison) | Tables for router, SQL, retrieval, e2e saved in `evaluation/results/` |
+| **15** | Testing & debugging | Stabilize | Fix top failure categories (prompts, few-shot, thresholds, views if justified); expand tests; manual test pass of the UI; re-run evaluation after fixes | Stable system, regression tests | 14 | Test suite passes; no known crash paths; before/after evaluation shows improvements are measured, not assumed |
+| **16** | Documentation | Final docs | Update this README: actual results, setup instructions, known limitations; ensure folder tree matches reality | Final README | 15 | A new person can set up and run the project from the README alone |
+| **17** | Final demonstration | Present | Prepare demo script (§23), backup screenshots/recording, rehearse | Presentation + demo | 16 | Rehearsed twice; fallback available if the LLM/network fails |
+
+*(Mapping to the 18 required roadmap topics: 1 setup=0, 2 dataset=1, 3 database=2, 4 policy docs=3, 5 SQL tool=4, 6 policy search=5, 7 schema tool=6, 8 MCP server=7, 9 router=8, 10 LLM integration=9, 11 orchestration=10, 12 API=11, 13 frontend=12, 14 fine-tuning=13, 15 evaluation=14, 16 testing=15, 17 documentation=16, 18 demo=17.)*
+
+### MVP vs. optional
+
+| MVP (must work) | Required experiment | Optional improvements |
+|---|---|---|
+| SQLite DB, 6 policies, BM25, `run_sql`, `search_policies`, `explain_schema`, MCP server, rule router, LLM text-to-SQL, orchestration, FastAPI, Streamlit | Router fine-tuning + evaluation tables | Embedding retrieval / hybrid, `order_totals` view, few-shot LLM router, multi-turn memory, charts in UI, geolocation table, W&B tracking, streaming responses |
+
+---
+
+## 17. Task Checklist
+
+Work top to bottom; test each item before moving on.
+
+### Phase 0 — Setup
+- [ ] Create GitHub repository and clone it
+- [ ] Create folder structure from §15
+- [ ] Create virtual environment and `requirements.txt` (pinned versions)
+- [ ] Add `.gitignore` (raw data, DB, `.env`, model weights, caches)
+- [ ] Add `.env.example` and config loader (`settings.yaml` + environment)
+- [ ] Add logging setup
+- [ ] Confirm `pytest` runs
+
+### Phase 1 — Dataset exploration
+- [ ] Download Olist dataset (Kaggle) into `data/raw/`
+- [ ] Write `verify_schema.py` (headers, row counts, nulls, key uniqueness)
+- [ ] Compare results with §5 and §6; fix the plan where the real data differs
+- [ ] Check `order_status` and `payment_type` distinct values
+- [ ] Check `review_id` / (`review_id`, `order_id`) uniqueness → decide review key
+- [ ] Check missing categories in the translation file
+- [ ] Check orphan rows (items without product/seller/order, etc.)
+- [ ] Note date ranges and NULL patterns
+
+### Phase 2 — Database
+- [ ] Write `schema.sql` (tables, PKs, FKs, indexes)
+- [ ] Implement CSV cleaning (renames, date conversion, types)
+- [ ] Implement `build_database.py` with `foreign_keys = ON`
+- [ ] Produce build report (counts, drops, FK check)
+- [ ] Run 10 sanity queries manually and compare with pandas results
+- [ ] Verify a clean rebuild with one command
+
+### Phase 3 — Policies
+- [ ] Write `refund_policy.md`
+- [ ] Write `delivery_policy.md`
+- [ ] Write `cancellation_policy.md`
+- [ ] Write `payment_policy.md`
+- [ ] Write `return_policy.md`
+- [ ] Write `customer_support_policy.md`
+- [ ] Review for contradictions and concrete rules
+- [ ] Mark documents as fictional/academic
+
+### Phase 4 — SQL tool core
+- [ ] Implement read-only connection (read-only mode + `query_only` + authorizer)
+- [ ] Implement validator (single statement, SELECT/WITH only, table allowlist)
+- [ ] Implement row limit enforcement and timeout
+- [ ] Implement executor with structured results/errors
+- [ ] Write tests: valid queries, destructive statements, multi-statement, comments/obfuscation, system tables, long-running query
+
+### Phase 5 — Policy search core
+- [ ] Implement loader (front matter + sections)
+- [ ] Implement chunker with stable chunk IDs
+- [ ] Save `policy_chunks.jsonl`
+- [ ] Implement BM25 retriever and `Retriever` interface
+- [ ] Add relevance threshold and `no_relevant_policy`
+- [ ] Test with sample questions (incl. one off-topic)
+
+### Phase 6 — Schema tool
+- [ ] Write `schema_descriptions.yaml` (descriptions, allowed values, conventions, pitfalls)
+- [ ] Implement live introspection + catalog merge
+- [ ] Test: catalog columns all exist in DB; every DB column is described
+
+### Phase 7 — MCP server
+- [ ] Implement `run_sql` tool wrapper
+- [ ] Implement `search_policies` tool wrapper
+- [ ] Implement `explain_schema` tool wrapper
+- [ ] Add structured error handling and logging
+- [ ] Integration test using a real MCP client session
+
+### Phase 8 — Baseline router
+- [ ] Define `Router` interface
+- [ ] Implement rule-based router
+- [ ] Write 40–60 quick labeled questions and test accuracy
+- [ ] Record misclassification examples
+
+### Phase 9 — LLM integration
+- [ ] Choose LLM provider (local or hosted) and verify access
+- [ ] Implement `LLMClient` (timeouts, retries, error mapping)
+- [ ] Write prompt templates (SQL, repair, split, answer)
+- [ ] Implement fake LLM client for tests
+
+### Phase 10 — Orchestration
+- [ ] Implement MCP client wrapper
+- [ ] Implement text-to-SQL generator (schema context, few-shots, `UNSUPPORTED` handling)
+- [ ] Implement SQL repair loop (max 2 retries)
+- [ ] Implement policy-answer composition with citations
+- [ ] Implement combined-question handling (split → both tools → merge)
+- [ ] Implement "no information" responses for both sources
+- [ ] Build trace object (route, tools, SQL, sources, latency)
+- [ ] Test the 8 example questions from §3 end to end
+
+### Phase 11 — API
+- [ ] Define Pydantic request/response models
+- [ ] Implement `GET /health`
+- [ ] Implement `POST /chat`
+- [ ] Implement `GET /schema`
+- [ ] Add input validation (length, empty) and error handlers
+- [ ] API tests with `TestClient`
+
+### Phase 12 — Frontend
+- [ ] Question input and submit
+- [ ] Answer display
+- [ ] Route + tools used display
+- [ ] SQL display (expandable) and result preview
+- [ ] Policy sources display
+- [ ] Error / "no answer" display
+- [ ] Example-question buttons for the demo
+
+### ✅ MVP milestone
+- [ ] Demo SQL, policy, combined, and unanswerable questions end to end
+
+### Phase 13 — Fine-tuning experiment
+- [ ] Write labeling guidelines
+- [ ] Write 150–200 seed questions
+- [ ] Build templates and expand
+- [ ] Generate paraphrases and manually review a sample
+- [ ] Deduplicate; split by template group; save `train/val/test`
+- [ ] Create challenge set (never used in training)
+- [ ] Train and evaluate R1 (TF-IDF + LR)
+- [ ] Fine-tune R2 on Colab/Kaggle (3 seeds)
+- [ ] Evaluate R0/R1/R2 on test + challenge
+- [ ] Error analysis
+- [ ] Implement `model_router.py` and config switch; verify assistant runs with it
+
+### Phase 14 — Evaluation
+- [ ] Build `sql_gold.jsonl` (≈40 questions with verified gold SQL)
+- [ ] Build `retrieval_gold.jsonl` (≈30 questions with gold chunk IDs)
+- [ ] Build `e2e_eval.jsonl` (≈50–60 questions, all categories)
+- [ ] Implement and run the four evaluation scripts
+- [ ] Save results tables and error analyses
+- [ ] (Optional) Compare BM25 vs. embedding retrieval
+
+### Phase 15 — Testing & debugging
+- [ ] Fix the most frequent failure categories
+- [ ] Add regression tests for fixed bugs
+- [ ] Re-run evaluation and record before/after
+- [ ] Manual test of every UI path
+- [ ] Verify security tests again after changes
+
+### Phase 16 — Documentation
+- [ ] Update README with real results and screenshots
+- [ ] Verify setup instructions on a clean environment
+- [ ] Verify folder tree matches reality (and delete `README_NOTE.md` from the tree)
+- [ ] Document known limitations honestly
+
+### Phase 17 — Final demonstration
+- [ ] Write demo script and select questions
+- [ ] Prepare fallback (recorded demo/screenshots, local model if network fails)
+- [ ] Rehearse twice, with timing
+- [ ] Package deliverables (§22)
+
+---
+
+## 18. Evaluation Strategy
+
+Evaluate at four levels, plus an error-analysis habit: for every evaluation, **save per-example outputs** so failures can be inspected.
+
+### 18.1 Query router evaluation
+
+| Metric | Definition |
+|---|---|
+| Accuracy | correct predictions / total |
+| Precision (per class) | TP / (TP + FP) |
+| Recall (per class) | TP / (TP + FN) |
+| F1 (per class) | harmonic mean of precision and recall |
+| **Macro-F1** | unweighted mean of per-class F1 (main summary metric; treats `both` equally even if rarer) |
+| Confusion matrix | 3×3 table of true vs. predicted labels — shows *which* confusions occur (e.g., `both` → `sql`) |
+
+**Comparison protocol:** same test set and challenge set for R0, R1, R2 (and R3 if included); same label guidelines; report mean ± std over seeds for trained models; show a side-by-side table and confusion matrices; add a short **error analysis** (top confusion patterns with example questions). Consider a paired test (e.g., McNemar) only if you want statistical support for "R2 > R1", noting that the test set is small.
+
+### 18.2 Text-to-SQL evaluation
+
+**Test set:** ~40 questions (mix of counts, aggregations, filters, sorting, grouping, joins, date analysis, business metrics, multi-join pitfalls), each with a **gold SQL** written and verified by you, plus the gold result computed from it.
+
+| Metric | How |
+|---|---|
+| **Execution success rate** | % of generated queries that run without error (after validation) |
+| **Result correctness (primary)** | Execute generated SQL and gold SQL; compare result sets: order-insensitive unless the gold has `ORDER BY`, numeric tolerance for floats, ignore column aliases/order where the question does not specify them |
+| **SQL correctness (semantic)** | Result correctness plus manual review of a sample: does the SQL implement the intended meaning (right metric definition, filters, joins)? |
+| **Exact match** | String/normalized-AST equality with gold SQL — **report but do not rely on it**: many different SQL strings are equivalent, so exact match underestimates correctness |
+| Repair statistics | % fixed on retry 1/2; % ending in failure |
+| Unsupported-question handling | % of unanswerable questions correctly flagged `UNSUPPORTED` rather than hallucinated |
+
+**Why valid SQL ≠ correct SQL:** a query can execute successfully and still answer a different question — e.g., counting `customer_id` instead of `customer_unique_id`, summing payments after a join that duplicates rows, filtering `'cancelled'` (returns 0), or averaging delivery time over NULLs. Execution success only proves syntax and schema validity, so **result correctness is the metric that matters**.
+
+### 18.3 Policy retrieval evaluation
+
+**Test set creation (~30 questions):**
+
+1. For each policy document, write 4–6 questions whose answers are in specific sections.
+2. Record the **relevant chunk ID(s)** (`doc_id#section`) per question (1–2 relevant chunks each).
+3. Include paraphrased questions (little word overlap with the policy text) and near-miss pairs (refund vs. return).
+4. Add 5–8 **unanswerable** questions (no relevant chunk) to calibrate the threshold.
+5. Have a second person (or you, a few days later) verify the gold labels.
+
+| Metric | Definition |
+|---|---|
+| **Precision@K** | relevant chunks in top K / K |
+| **Recall@K** | relevant chunks in top K / total relevant chunks for that question |
+| **MRR** | mean of 1 / rank of the first relevant chunk (0 if none in the list) |
+| (optional) Hit@K | fraction of questions with at least one relevant chunk in top K |
+| No-answer accuracy | fraction of unanswerable questions for which `no_relevant_policy = true` (and the false-rejection rate on answerable ones) |
+
+Report K = 1, 3, 5. Compare BM25 vs. the optional embedding retriever on the same set. Because chunk IDs depend on headings, **re-validate gold chunk IDs whenever policy documents are edited**.
+
+### 18.4 End-to-end evaluation
+
+**Test set (~50–60 questions), balanced across categories:**
+
+| Category | Count | Purpose |
+|---|---|---|
+| SQL-only | ~12 | Tool selection + SQL correctness |
+| Policy-only | ~12 | Retrieval + faithful policy answer |
+| Combined | ~10 | Both tools + merged answer |
+| Ambiguous | ~6 | Reasonable interpretation or clarification, stated assumptions |
+| Missing information | ~5 | E.g., "How many orders did customer X place?" with no ID given |
+| Unanswerable | ~8 | Out of scope; must say so, not invent |
+
+**Example evaluation record (JSONL):**
+
+```json
+{
+  "id": "e2e-014",
+  "question": "How many orders were canceled, and can customers cancel an order after shipping?",
+  "category": "both",
+  "expected_route": "both",
+  "expected_tools": ["run_sql", "search_policies"],
+  "gold_sql": "SELECT COUNT(*) FROM orders WHERE order_status = 'canceled'",
+  "gold_result": [[625]],
+  "expected_policy_chunks": ["cancellation_policy#cancellation-after-shipping"],
+  "answer_must_include": ["625", "after shipping"],
+  "answer_must_not_include": [],
+  "notes": "Policy states cancellation is not possible after shipping; the return process applies."
+}
+```
+*(The numeric value is illustrative; compute the real value from your database during Phase 2.)*
+
+**Metrics**
+
+| Metric | How to measure |
+|---|---|
+| **Tool-selection accuracy** | Compare tools actually called with `expected_tools` (exact set match); also record route accuracy |
+| **Answer correctness** | (a) Automatic: numeric values in the answer match the gold result (tolerance); required phrases present; forbidden phrases absent; (b) Manual: 3-point rubric — *correct / partially correct / wrong* — on a sample or on all |
+| **Groundedness** | (a) Automatic checks: every number in the answer appears in a tool result; every cited source was actually retrieved; (b) Manual or optional LLM-as-judge: *"Is every claim supported by the provided tool outputs?"* (verify the judge against your manual labels on a sample before trusting it); (c) Unanswerable questions: answer must contain a refusal/"cannot find" statement |
+| **Appropriate abstention** | % of unanswerable/missing-info questions where the assistant declines or asks for clarification rather than guessing |
+| **Latency** | Median and 95th percentile response time |
+| **Router impact** | Re-run with R0 vs. R2 and compare tool-selection accuracy and answer correctness |
+
+**Regression discipline:** after each significant change (prompt, threshold, model), re-run all four evaluations and store results with the date and configuration in `evaluation/results/`.
+
+---
+
+## 19. Security Considerations
+
+### 19.1 Read-only SQL execution — defense in depth
+
+No single check is trusted; use **independent layers**:
+
+| Layer | Control |
+|---|---|
+| 1. Prompt | The LLM is instructed to produce SELECT only (helpful but **not** a security control) |
+| 2. Parsing/validation | Single statement only; parse with an SQL parser; allow only `SELECT` / `WITH … SELECT`; reject everything else |
+| 3. Allowlist | Only listed tables; block system tables (`sqlite_*`) and functions that read files or load extensions |
+| 4. Read-only connection | Open the database file in **read-only mode** (SQLite URI `mode=ro`) — writes fail at the engine level even if validation is bypassed |
+| 5. Engine pragma | `PRAGMA query_only = ON` on the connection |
+| 6. Authorizer callback | SQLite authorizer permits only read actions (SELECT, READ, FUNCTION); denies ATTACH, PRAGMA, writes, schema changes |
+| 7. Resource limits | Query timeout (progress handler), row cap, result-size cap; extension loading disabled |
+| 8. File permissions | (Optional) The DB file is marked read-only at OS level during demos |
+
+Because of layers 4–6, a destructive statement is rejected even if one of the earlier layers has a bug. **Tests (Phase 4) must try to break each layer.**
+
+### 19.2 SQL injection prevention
+
+- Users never provide SQL fragments directly; the LLM generates SQL from their question. Treat **the LLM output as untrusted input** (the user can manipulate it through prompt injection, e.g., "ignore previous instructions and drop the table").
+- All validation and read-only protections apply to the generated SQL exactly as if a malicious user had typed it.
+- Execute only a single statement; reject semicolon chaining and comment tricks (`--`, `/* */`) that hide additional statements.
+- `run_sql` takes only the query string; no string concatenation of user text into SQL anywhere else in the code (parameterized queries in internal code, e.g., metadata lookups).
+
+### 19.3 Database connection management
+
+- Create connections per request/tool call (or a small managed pool), always closed in `finally`/context managers.
+- Never share a writable connection with the assistant; the build script (writable) and the server (read-only) are separate code paths.
+- Connection settings (path, limits) only from configuration.
+
+### 19.4 Input validation
+
+| Input | Validation |
+|---|---|
+| `/chat` question | Non-empty string, max length (e.g., 500 characters), trimmed; reject control characters; Pydantic schema |
+| Tool arguments | Types, ranges (`top_k` 1–10, `max_rows` ≤ configured cap), allowed `table_name` values |
+| Config | Validated at startup; fail fast with clear messages |
+
+### 19.5 Error handling
+
+- Tools return **structured errors**; the MCP server never crashes on bad input.
+- The API returns safe error messages (no stack traces, no file paths, no internal prompts); detailed errors go to logs only.
+- LLM provider failures (timeout, rate limit, empty output) → bounded retries with backoff, then a user-friendly message.
+- Repair loop is bounded (max 2) to prevent infinite loops and runaway cost.
+
+### 19.6 LLM hallucination prevention
+
+- Answer-generation prompt: *"Use only the provided tool outputs. If the outputs do not contain the answer, say so."*
+- Provide **only** the retrieved data to the answer generator (not the whole database or unrelated context).
+- Numbers in the final answer must come from the SQL result; the evaluation checks this automatically (§18.4).
+- Show SQL and policy sources in the UI so users (and graders) can verify.
+- Low temperature (0 or near 0) for SQL generation and answer composition.
+- Document assumptions (metric definitions) in the answer.
+
+### 19.7 Missing information and "no invention" for policies
+
+- Empty or low-score retrieval → fixed refusal template, no LLM free-form answer about policy.
+- When retrieved chunks are only partly relevant, the answer must **quote or closely paraphrase** them and state what remains unspecified (e.g., "The policy does not specify a deadline").
+- Policy answers must name the source document/section.
+- Forbidden: filling gaps with typical e-commerce practice.
+- Questions needing user-specific info (e.g., "Can *I* get a refund for my order?" with no order ID) → explain the general policy, and state that individual eligibility cannot be determined here.
+
+### 19.8 Logging and debugging
+
+- Structured logs (JSON or key-value) with a **request ID**: question, route + confidence, tool calls, SQL text, validation outcome, retrieval scores, latency, errors.
+- Log levels: INFO for normal flow, WARNING for repairs/low confidence, ERROR for failures.
+- Log rotation / bounded size; logs excluded from Git.
+- Never log secrets (API keys).
+- A `debug=true` option in `/chat` can return the full trace (SQL attempts, prompts' non-sensitive parts) — disabled by default.
+
+### 19.9 Protection of sensitive data
+
+- Olist data is **anonymized** (hashed IDs, no names/emails/phones), but still treat it as sensitive: do not publish the raw data in your repository (license and size); describe how to download it instead.
+- Review text may contain personal information typed by customers: if the `review_comment_message` column is exposed, apply a result-size limit, and consider excluding free-text review comments from the allowlist (or from default answers) unless a question requires them.
+- Do not send more data than necessary to a hosted LLM: only the question, schema, and **aggregated/limited query results**. If privacy is a concern, prefer a local model.
+- API keys only in environment variables / `.env` (ignored by Git); never in code or logs.
+- Restrict CORS and bind the API to localhost during development/demo.
+
+### 19.10 Ensuring the assistant cannot execute destructive SQL — summary
+
+Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT single statements, (2) read-only file open mode, (3) `query_only` pragma, (4) authorizer denying non-read actions, (5) the MCP server having **no** other write path — `run_sql` is the only SQL entry point and the build script is not reachable from the server. Each layer has dedicated tests that attempt `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `ATTACH`, `PRAGMA writable_schema`, multi-statement payloads, and comment-obfuscated payloads.
+
+---
+
+## 20. API Design
+
+**Framework:** FastAPI. Backend runs locally (e.g., `localhost:8000`). Interactive docs are auto-generated (`/docs`) — useful for the demo.
+
+### 20.1 Endpoints
+
+| Method | Path | Purpose | Priority |
+|---|---|---|---|
+| GET | `/health` | Liveness + dependency status (DB reachable, policy index loaded, MCP server connected, LLM configured) | MVP |
+| POST | `/chat` | Main endpoint: question in, answer + trace out | MVP |
+| GET | `/schema` | Returns the schema overview (calls `explain_schema`); powers a "What data do you have?" panel | Optional (recommended) |
+| GET | `/policies` | Lists policy documents (ids, titles) | Optional |
+
+### 20.2 `POST /chat` — request
+
+```json
+{
+  "question": "How many orders were canceled, and can customers cancel an order after shipping?",
+  "debug": false
+}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `question` | string | required, 1–500 chars |
+| `debug` | boolean | optional, default `false`; when `true`, include extra trace details |
+
+### 20.3 `POST /chat` — response (200)
+
+```json
+{
+  "request_id": "b6f2…",
+  "status": "ok",
+  "answer": "625 orders have the status 'canceled'. According to the Order Cancellation Policy, an order cannot be canceled after it has shipped; the customer must use the return process instead.",
+  "route": { "label": "both", "confidence": 0.91, "router": "rule_based" },
+  "tools_used": ["explain_schema", "run_sql", "search_policies"],
+  "sql": {
+    "query": "SELECT COUNT(*) AS canceled_orders FROM orders WHERE order_status = 'canceled'",
+    "columns": ["canceled_orders"],
+    "rows_preview": [[625]],
+    "row_count": 1,
+    "truncated": false,
+    "attempts": 1
+  },
+  "policy_sources": [
+    {
+      "chunk_id": "cancellation_policy#cancellation-after-shipping",
+      "doc_id": "cancellation_policy",
+      "title": "Order Cancellation Policy",
+      "section": "Cancellation after shipping",
+      "score": 7.42,
+      "snippet": "…"
+    }
+  ],
+  "warnings": [],
+  "latency_ms": 4210
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `status` | `ok`, `no_policy_found`, `sql_failed`, `unsupported`, `error` |
+| `sql` | `null` when SQL was not used |
+| `policy_sources` | empty list when policy search was not used or found nothing |
+| `warnings` | e.g., "SQL needed one repair attempt", "Low router confidence, used both tools" |
+
+**Error responses:** `422` for invalid input (Pydantic default format); `500`/`503` with `{ "status": "error", "message": "…", "request_id": "…" }` for backend/LLM failures (no stack traces). A question that cannot be answered is **not** an HTTP error — it is a `200` with an explanatory `answer` and the appropriate `status`.
+
+### 20.4 Other responses
+
+- `GET /health` → `{ "status": "ok", "database": "ok", "policy_index": "ok", "mcp_server": "ok", "llm": "configured", "router": "rule_based" }`
+- `GET /schema` → compact schema overview (tables, columns, relationships) as JSON.
+
+---
+
+## 21. User Interface Design
+
+**Tool:** Streamlit (single Python file, calls the FastAPI `/chat` endpoint). A minimal HTML/JS page is an acceptable substitute if Streamlit is troublesome.
+
+### 21.1 Layout
+
+```
+┌────────────────────────────────────────────────────────────┐
+│  E-commerce Data and Policy Assistant                      │
+├──────────────────────────────┬─────────────────────────────┤
+│  [ Ask a question…        ]  │  Sidebar                    │
+│  [ Ask ]                     │  • Example questions (click)│
+│                              │  • Router: rule_based       │
+│  ── Answer ──────────────    │  • "What data do I have?"   │
+│  625 orders were canceled…   │    (schema overview)        │
+│                              │  • Backend status           │
+│  Route: both (0.91)          │                             │
+│  Tools: run_sql,             │                             │
+│         search_policies      │                             │
+│                              │                             │
+│  ▸ SQL query (expand)        │                             │
+│     SELECT COUNT(*) …        │                             │
+│     Result preview (table)   │                             │
+│                              │                             │
+│  ▸ Policy sources (expand)   │                             │
+│     Order Cancellation Policy│                             │
+│     § Cancellation after…    │                             │
+│     "…snippet…"              │                             │
+└──────────────────────────────┴─────────────────────────────┘
+```
+
+### 21.2 Required UI elements (from the requirements)
+
+| Requirement | UI element |
+|---|---|
+| Enter a question | Text input + submit button; Enter key submits |
+| See the answer | Prominent answer area |
+| See which tools were used | Badges/list of tools + route label and confidence |
+| See the SQL query when appropriate | Expandable code block with the SQL + small table of result rows (shown only if SQL was used) |
+| See the source policy document when appropriate | Expandable section with document title, section, snippet (shown only if policy was used) |
+
+### 21.3 Behavior details
+
+- Spinner while waiting; timeout message if the backend is slow.
+- Clear display for `no_policy_found`, `unsupported`, and `error` statuses (different color/icon).
+- Example-question buttons (one per question type) for smooth demos.
+- Optional: chat history list (client-side only) — the backend is stateless in the MVP.
+- No direct DB access from the UI.
+
+---
+
+## 22. Final Deliverables
+
+| # | Deliverable | Contents / acceptance |
+|---|---|---|
+| 1 | **Complete Python source code** | `src/assistant/`, `frontend/`, `data_prep/`, in a GitHub repository (and a zip if required) |
+| 2 | **Olist database preparation scripts** | `data_prep/schema.sql`, `verify_schema.py`, `build_database.py` + instructions to download the dataset (the CSVs/DB themselves are *not* committed) |
+| 3 | **Policy documents** | 6 documents in `data/policies/`, `build_policy_index.py` |
+| 4 | **MCP server** | `mcp_server/` with the three required tools, runnable independently |
+| 5 | **Assistant implementation** | Router, text-to-SQL, orchestration, API, UI |
+| 6 | **Fine-tuning experiment** | `finetuning/router/`: dataset, scripts/notebooks, results, instructions to reproduce; (model weights if small or a link) |
+| 7 | **Evaluation dataset** | `evaluation/datasets/*.jsonl` (router, SQL, retrieval, end-to-end) |
+| 8 | **Evaluation results** | `evaluation/results/` tables, confusion matrices, error analysis |
+| 9 | **README documentation** | This file updated with: setup instructions, actual results, limitations |
+| 10 | **Requirements file** | `requirements.txt` (+ `finetuning/router/requirements.txt`) with pinned versions |
+| 11 | **Final demonstration** | Live demo + presentation slides/short report (+ backup recording) |
+| 12 | **Tests** | `tests/` passing; safety tests included |
+
+**Delivery checklist:** repository clean (no secrets, no large data), fresh-clone setup instructions verified, one-command DB build and policy index build, all tests pass, results reproducible from saved seeds/configs.
+
+---
+
+## 23. Expected Demonstration
+
+**Suggested duration: 10–15 minutes** (adjust to the professor's requirement).
+
+| Step | Time | Content |
+|---|---|---|
+| 1. Problem and architecture | 2 min | One slide with the architecture diagram (§9.1); explain the three question types and the three MCP tools |
+| 2. Data and knowledge base | 1 min | ER diagram; show a policy document and chunk IDs |
+| 3. Live: SQL question | 2 min | "How many orders were delivered?" → show route `sql`, generated SQL, result; then a join/grouping example ("Which product category has the most orders?") |
+| 4. Live: policy question | 1.5 min | "Can a customer cancel an order after shipping?" → show retrieved section and citation |
+| 5. Live: combined question | 2 min | "How many orders were canceled, and what is the cancellation policy?" → both tools, merged answer |
+| 6. Live: safety and honesty | 1.5 min | (a) "Delete all orders" → refused; (b) out-of-scope question → "cannot answer from available sources" |
+| 7. MCP interaction | 1 min | Show tools listed by an MCP client / call `explain_schema` directly (proves MCP is a real, reusable interface) |
+| 8. Fine-tuning experiment | 2 min | Dataset, models compared, results table + confusion matrix, one interesting error case, conclusion |
+| 9. Evaluation summary | 1 min | Key numbers: SQL result correctness, retrieval MRR, end-to-end tool selection/groundedness |
+| 10. Limitations and future work | 0.5 min | Honest summary |
+
+**Prepare backups:** screenshots/recording of each step; a pre-tested list of demo questions (verified in the same environment); local model fallback if the hosted LLM or internet fails; DB and index prebuilt.
+
+---
+
+## 24. Risks and Mitigation Strategies
+
+| # | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| 1 | Actual CSV schema differs from the plan | Low–Med | Med | Phase 1 verification before any other work; CSV is the source of truth |
+| 2 | LLM generates wrong-but-valid SQL (e.g., row multiplication) | High | High | Conventions in schema catalog; few-shot pitfalls; gold-set evaluation; optional views; show SQL in UI |
+| 3 | LLM too slow / weak on a student laptop | Med | Med | Provider abstraction; smaller model or hosted API; cache schema; low token limits; keep prompts compact |
+| 4 | LLM API cost/quota/network problems during demo | Med | High | Local fallback model; recorded backup; no dependence on external services at demo time if possible |
+| 5 | Destructive SQL or prompt injection | Low | High | Defense-in-depth (§19); dedicated adversarial tests |
+| 6 | Policy retrieval returns plausible but wrong passage | Med | Med | Section-level chunks, threshold calibration, citation, evaluation set; optional embeddings |
+| 7 | Assistant invents policy rules | Med | High | "Only retrieved text" prompt; refusal template; groundedness checks; evaluation cases |
+| 8 | Fine-tuned router does not beat baseline | Med | Low (still reportable) | Strong R1 baseline included; hard/challenge examples; honest error analysis |
+| 9 | Router dataset leakage (paraphrases across splits) | Med | Med | Split by template/paraphrase group; separate challenge set |
+| 10 | MCP SDK API changes or integration friction | Med | Med | Pin version; start with the smallest working server/client; follow current SDK documentation; keep tools as thin wrappers over tested modules |
+| 11 | Scope creep (extra features) | High | Med | MVP checklist discipline; optional items only after MVP milestone |
+| 12 | Time pressure at the end | High | High | Roadmap order puts MVP first; evaluation and documentation have reserved phases; weekly self-review |
+| 13 | Policy documents inconsistent with data or each other | Med | Med | Peer review; consistent vocabulary with dataset; contradictions tests via evaluation |
+| 14 | Data leakage / privacy concerns with hosted LLM | Low | Med | Send only question, schema, limited aggregated results; prefer local model for sensitive material |
+| 15 | Evaluation set too small / biased | Med | Med | Document limitations; write questions in varied styles; second person review |
+| 16 | Environment problems (versions, GPU) | Med | Med | Pinned requirements; Colab for training; fresh-clone test in Phase 16 |
+
+---
+
+## 25. Future Improvements
+
+| Improvement | Description |
+|---|---|
+| Hybrid retrieval | BM25 + embeddings with reciprocal rank fusion; cross-encoder reranking |
+| Text-to-SQL fine-tuning | Small coder model + parameter-efficient fine-tuning on a verified (question, SQL) set for this schema; compare with schema-prompted general LLM using result correctness |
+| Schema linking / retrieval of schema parts | Needed only if the schema grows |
+| Self-consistency for SQL | Generate several candidates, execute, vote on result |
+| Semantic views / metrics layer | Curated views or a metrics dictionary for revenue, delivery delay, etc. |
+| Multi-turn conversation | Session memory, follow-up questions ("and in 2018?"), query rewriting |
+| Clarification questions | Ask the user when the question is ambiguous |
+| Visualization | Auto-generated charts for grouped results |
+| Policy versioning and effective dates | Answer "as of date" |
+| Confidence calibration for the router | Calibrated probabilities; abstain/ask when uncertain |
+| LLM-as-judge evaluation pipeline | Calibrated against manual labels |
+| Streaming responses | Token streaming in API and UI |
+| Authentication and rate limiting | If deployed beyond a demo |
+| Containerization | Docker only if deployment/reproducibility on other machines becomes a real need |
+| Geolocation analysis | Add aggregated `geolocation` table for map-based questions |
+
+---
+
+## 26. Key Design Decisions (Summary)
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Database | SQLite (stdlib driver, no ORM) | Zero setup, read-only mode, enough for ~100k rows |
+| Schema source of truth | DDL + live introspection + hand-written catalog | No drift; rich meaning for the LLM |
+| Retrieval | BM25 on section chunks (embeddings optional) | Simple, strong baseline on small domain text |
+| Text-to-SQL | General LLM + schema prompting + few-shot + repair loop | No training needed; flexible; evaluable |
+| Control flow | Deterministic pipeline controlled by the router | Testable; makes the router experiment meaningful |
+| MCP | Official Python SDK, stdio, thin tool wrappers | Meets the requirement with minimal moving parts |
+| Fine-tuning target | Query router (3-class) | Cheap, measurable, drop-in, realistic gains over rules |
+| Router models | Rules → TF-IDF+LR → fine-tuned small transformer | Clear baseline ladder |
+| UI | Streamlit calling FastAPI | Fastest path to a clear demo |
+| Excluded tech | Docker, Kubernetes, Redis, LangChain-style frameworks, vector DB, cloud | No clear benefit for this scope |
+| Documentation | One `README.md` only | Professor's requirement; avoids drift between files |
+
+---
+
+*End of project plan. Keep this document updated as decisions are confirmed in Phase 1 (dataset verification) and as evaluation results become available.*

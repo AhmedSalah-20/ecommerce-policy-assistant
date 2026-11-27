@@ -1,0 +1,20 @@
+app:
+  name: ecommerce-policy-assistant
+  environment: development
+  log_level: INFO
+
+database:
+  path: data/processed/olist.db
+
+policy:
+  directory: data/policies
+  top_k: 3
+
+llm:
+  provider: ""
+  model: ""
+  api_key: ""
+  timeout: 30
+
+router:
+  default_route: both
