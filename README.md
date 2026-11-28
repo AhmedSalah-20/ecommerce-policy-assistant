@@ -3,6 +3,8 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap). No implementation code is included by design.
+**Progress:** Phases 0, 1 and 2 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Next: Phase 3 (write the 6 policy documents).
+**Last updated:** 2026-11-28
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
 ---
@@ -136,21 +138,21 @@ The project demonstrates the integration of: Python, relational databases, LLMs,
 
 **Dataset:** *Brazilian E-Commerce Public Dataset by Olist* (Kaggle). About 100k orders placed between roughly **2016 and 2018** at multiple marketplaces in Brazil. Data is anonymized (customer/seller IDs are hashed; reviews are text in Portuguese).
 
-> ⚠️ **Verification note.** The schema below follows the published Olist dataset (nine CSV files). Because this plan was prepared without downloading the data, **Phase 2 includes a mandatory schema-verification step** (`data_prep/verify_schema.py`) that compares actual CSV headers, row counts, null rates, and key uniqueness with the tables below. **If anything differs, the CSV is the source of truth: update §6 and the schema catalog before building anything else.** Row counts below are the commonly reported values and are given only as sanity checks.
+> ✅ **Verified (Phase 1).** The schema below was checked against the real CSV files with `data_prep/verify_schema.py` (headers, row counts, null rates, key uniqueness, categorical values, date ranges, orphan rows). All nine files and all expected columns are present, and the row counts below are the **verified values**. The full results and the decisions they led to are in §5.4. The saved report is `data/processed/schema_verification_report.txt`. Rule for the rest of the project: **if the CSV and this document ever differ, the CSV is the source of truth.**
 
 ### 5.1 The CSV files
 
-| CSV file | Contents | Approx. rows | Use in project |
+| CSV file | Contents | Rows (verified) | Use in project |
 |---|---|---|---|
-| `olist_orders_dataset.csv` | One row per order, status and timestamps | ~99.4k | **Required** |
-| `olist_customers_dataset.csv` | Customer per order (`customer_id`) and person (`customer_unique_id`), city/state | ~99.4k | **Required** |
-| `olist_order_items_dataset.csv` | Line items: product, seller, price, freight | ~112.7k | **Required** |
-| `olist_order_payments_dataset.csv` | Payment type, installments, value | ~103.9k | **Required** |
-| `olist_products_dataset.csv` | Product category and physical attributes | ~33k | **Required** |
+| `olist_orders_dataset.csv` | One row per order, status and timestamps | 99,441 | **Required** |
+| `olist_customers_dataset.csv` | Customer per order (`customer_id`) and person (`customer_unique_id`), city/state | 99,441 | **Required** |
+| `olist_order_items_dataset.csv` | Line items: product, seller, price, freight | 112,650 | **Required** |
+| `olist_order_payments_dataset.csv` | Payment type, installments, value | 103,886 | **Required** |
+| `olist_products_dataset.csv` | Product category and physical attributes | 32,951 | **Required** |
 | `product_category_name_translation.csv` | Portuguese → English category names | 71 | **Required** (users ask in English) |
-| `olist_sellers_dataset.csv` | Seller location | ~3.1k | **Required** (seller questions) |
-| `olist_order_reviews_dataset.csv` | Review score and text | ~99.2k | **Recommended** (satisfaction metrics) |
-| `olist_geolocation_dataset.csv` | Zip-prefix → lat/lng (≈1M rows, many duplicates) | ~1M | **Optional** (skip in MVP) |
+| `olist_sellers_dataset.csv` | Seller location | 3,095 | **Required** (seller questions) |
+| `olist_order_reviews_dataset.csv` | Review score and text | 99,224 | **Recommended** (satisfaction metrics) |
+| `olist_geolocation_dataset.csv` | Zip-prefix → lat/lng (many duplicate prefixes) | 1,000,163 | **Optional** (skip in MVP) |
 
 ### 5.2 Columns per file (as published)
 
@@ -176,12 +178,65 @@ The project demonstrates the integration of: Python, relational databases, LLMs,
 | Order statuses: `delivered`, `shipped`, `canceled`, `unavailable`, `invoiced`, `processing`, `created`, `approved` | Put the allowed values in the schema catalog so the LLM filters with exact strings (`'canceled'`, one "l", US spelling) |
 | Payment types include `credit_card`, `boleto`, `voucher`, `debit_card`, `not_defined` | Same: list in catalog |
 | Many NULLs in delivery/approval timestamps (e.g., canceled orders have no delivery date) | Keep NULLs; do not impute; document in the catalog |
-| `review_id` is **not unique** in the raw file (the same review can appear for several orders; an order can have several reviews) | Verify in Phase 2 and choose a key (see §6.3) |
+| `review_id` is **not unique** in the raw file (the same review can appear for several orders; an order can have several reviews) | Verified in Phase 1: the pair (`review_id`, `order_id`) is unique, so it becomes the composite key (see §6.3) |
 | An order has **multiple items and possibly multiple payments** | Joining `orders` to `order_items` and `order_payments` together **multiplies rows**; summing across both inflates results → critical text-to-SQL pitfall (see §12.7) |
 | Geolocation has duplicate zip prefixes, no key | Skipped in MVP; optionally aggregated to one row per prefix |
 | Product category can be NULL; some categories are missing from the translation file | Use `LEFT JOIN` + fallback label; document |
 | Timestamps are strings in the CSV | Convert to ISO-8601 text (`YYYY-MM-DD HH:MM:SS`) so SQLite date functions (`strftime`, `date`) work |
 | Data covers only ~2016–2018 | The assistant must not assume "today"; "last month" questions should be answered relative to the data's max date or declined with an explanation |
+
+### 5.4 Verification results (Phase 1, completed)
+
+Produced by `data_prep/verify_schema.py` on the real CSV files.
+
+| Check | Result |
+|---|---|
+| Files, headers, row counts | All 9 files present; all expected columns present; row counts as in §5.1 |
+| Primary key uniqueness | Unique, with 0 exact duplicate rows: `customers(customer_id)`, `orders(order_id)`, `sellers(seller_id)`, `category_translation(product_category_name)`, `products(product_id)`, `order_items(order_id, order_item_id)`, `order_payments(order_id, payment_sequential)` |
+| Reviews | 1,603 rows share a `review_id`; **0** rows share (`review_id`, `order_id`); 547 orders have more than one review |
+| Orphan rows (foreign keys without parent) | **0** for all six checked relationships (orders→customers, items→orders/products/sellers, payments→orders, reviews→orders) |
+| Date range | `order_purchase_timestamp` from 2016-09-04 to **2018-10-17**; no unparseable dates |
+| Customers | 99,441 `customer_id` but only **96,096** `customer_unique_id` |
+
+**Null rates (columns with nulls only)**
+
+| Table | Column | Nulls |
+|---|---|---|
+| `orders` | `order_approved_at` | 160 (0.2%) |
+| `orders` | `order_delivered_carrier_date` | 1,783 (1.8%) |
+| `orders` | `order_delivered_customer_date` | 2,965 (3.0%) |
+| `order_reviews` | `review_comment_title` | 87,656 (88.3%) |
+| `order_reviews` | `review_comment_message` | 58,247 (58.7%) |
+| `products` | `product_category_name`, `product_name_length`, `product_description_length`, `product_photos_qty` | 610 each (1.9%) |
+| `products` | `product_weight_g`, `product_length_cm`, `product_height_cm`, `product_width_cm` | 2 each |
+
+**Categorical values**
+
+| Column | Values (count) |
+|---|---|
+| `order_status` | `delivered` 96,478; `shipped` 1,107; `canceled` 625; `unavailable` 609; `invoiced` 314; `processing` 301; `created` 5; `approved` 2 |
+| `payment_type` | `credit_card` 76,795; `boleto` 19,784; `voucher` 5,775; `debit_card` 1,529; `not_defined` 3 |
+| `review_score` | 1: 11,424; 2: 3,151; 3: 8,179; 4: 19,142; 5: 57,328 |
+
+**Other facts that affect SQL answers**
+
+- **775 orders have no order item.** An inner join between `orders` and `order_items` silently drops them.
+- **8 orders with status `delivered` have a NULL delivery date.** Delivery-time metrics must filter on a non-null `order_delivered_customer_date`.
+- **2 categories used by products are missing from the translation file:** `pc_gamer` and `portateis_cozinha_e_preparadores_de_alimentos`.
+
+**Decisions taken because of these results**
+
+| Topic | Decision |
+|---|---|
+| `order_reviews` key | Composite primary key (`review_id`, `order_id`); no surrogate key |
+| Missing categories | Add the 2 missing categories manually to `category_translation` during the build (and log it in the build report) |
+| Products without category | Keep `product_category_name` nullable; use `LEFT JOIN` and a fallback label in category queries |
+| Foreign keys | 0 orphans, so enforce all foreign keys (`PRAGMA foreign_keys = ON`) during the load |
+| Customer counting | "Customers" means `COUNT(DISTINCT customer_unique_id)`; documented in the schema catalog |
+| Delivery metrics | Convention: only `delivered` orders with a non-null delivery date |
+| Orders without items | Documented as a pitfall in the schema catalog; use `LEFT JOIN` where all orders must be counted |
+| "Today" | Data ends 2018-10-17, so relative dates ("last month") are interpreted relative to the data, or declined with an explanation |
+| Review text | `review_comment_title` and `review_comment_message` are mostly NULL; averages and counts must use `review_score` |
 
 ---
 
@@ -209,23 +264,22 @@ Table names drop the `olist_` prefix and `_dataset` suffix, for readability in g
 | `products` | `olist_products_dataset` | `product_id` | `product_category_name` → `category_translation.product_category_name` (soft: see note) |
 | `order_items` | `olist_order_items_dataset` | (`order_id`, `order_item_id`) | `order_id` → `orders`, `product_id` → `products`, `seller_id` → `sellers` |
 | `order_payments` | `olist_order_payments_dataset` | (`order_id`, `payment_sequential`) | `order_id` → `orders` |
-| `order_reviews` | `olist_order_reviews_dataset` | see §6.3 | `order_id` → `orders` |
+| `order_reviews` | `olist_order_reviews_dataset` | (`review_id`, `order_id`) — see §6.3 | `order_id` → `orders` |
 | `geolocation` *(optional)* | `olist_geolocation_dataset` | surrogate or zip prefix (after aggregation) | none (zip prefix joins are informal) |
 
 **Notes**
 
-- Some product categories may be missing from the translation table. If so, either add the missing rows manually during cleaning or keep the relationship "soft" (index + `LEFT JOIN`, no enforced FK). Decide after Phase 2 verification.
+- **Verified in Phase 1:** 2 categories used by products are missing from the translation file (`pc_gamer`, `portateis_cozinha_e_preparadores_de_alimentos`), and 610 products have no category at all. Decision: add the 2 missing categories manually to `category_translation` during the build (logged in the build report), keep `products.product_category_name` nullable so the foreign key can be enforced, and use `LEFT JOIN` with a fallback label in category queries. The English names given to the 2 added categories are `pc_gamer` and `portable_kitchen_food_preparers` (chosen for this project; they are not part of the Olist translation file).
 - Define the schema in an explicit **`schema.sql`** file (DDL) instead of letting pandas auto-create tables. This is how primary keys, foreign keys, and column types are controlled and documented.
 - Enable `PRAGMA foreign_keys = ON` during the import so FK violations are caught during build (not at query time).
 
 ### 6.3 Handling `order_reviews` keys
 
-Check in Phase 2: is (`review_id`, `order_id`) unique? 
+**Verified in Phase 1:** (`review_id`, `order_id`) is unique (0 duplicates), although 1,603 rows share a `review_id` and 547 orders have more than one review. 
 
-- **If yes:** use it as a composite primary key.
-- **If no:** add a surrogate integer key (`review_pk`) and keep `review_id` as a regular indexed column.
+- **Decision:** use (`review_id`, `order_id`) as the composite primary key. No surrogate key is needed.
 
-Either way, document the decision in the schema catalog; business questions like "average review score" should be computed per review row, and the catalog should state that.
+Document this in the schema catalog; business questions like "average review score" should be computed per review row, and the catalog should state that.
 
 ### 6.4 Data cleaning and preparation
 
@@ -236,7 +290,8 @@ Either way, document the decision in the schema catalog; business questions like
 | 3. Dates | Parse timestamp columns; write as ISO text; keep NULLs |
 | 4. Duplicates | Check key uniqueness per table; drop exact duplicate rows only; log how many |
 | 5. Text normalization | Strip whitespace in categorical columns; keep original case of IDs |
-| 6. Referential checks | Count orphan rows (e.g., items whose product is missing) *before* loading; decide drop vs. keep per case and log it |
+| 6. Referential checks | Count orphan rows (e.g., items whose product is missing) *before* loading; decide drop vs. keep per case and log it. Phase 1 found **0 orphan rows**, so foreign keys can be enforced during the load |
+| 6b. Missing categories | Insert the 2 categories absent from the translation file (`pc_gamer`, `portateis_cozinha_e_preparadores_de_alimentos`) into `category_translation` and log it |
 | 7. Types | Prices/freight/payment values as REAL; counts as INTEGER |
 | 8. Derived columns | **Do not add derived columns in the base tables** (keeps the schema faithful to the dataset). Derived metrics are SQL expressions, or optionally views (see §6.6) |
 | 9. Validate | Compare row counts to the CSVs; print a build report (counts, dropped rows, FK check result) |
@@ -267,7 +322,7 @@ A small number of **documented views** can reduce LLM errors on tricky metrics, 
 ```mermaid
 erDiagram
     CUSTOMERS ||--o{ ORDERS : places
-    ORDERS ||--|{ ORDER_ITEMS : contains
+    ORDERS ||--o{ ORDER_ITEMS : contains
     ORDERS ||--o{ ORDER_PAYMENTS : "paid by"
     ORDERS ||--o{ ORDER_REVIEWS : "reviewed in"
     PRODUCTS ||--o{ ORDER_ITEMS : "appears in"
@@ -308,8 +363,8 @@ erDiagram
         REAL payment_value
     }
     ORDER_REVIEWS {
-        TEXT review_id
-        TEXT order_id FK
+        TEXT review_id PK
+        TEXT order_id PK, FK
         INTEGER review_score
         TEXT review_comment_title
         TEXT review_comment_message
@@ -347,9 +402,33 @@ Besides the DDL, maintain a hand-written **schema catalog** (`configs/schema_des
 - Column description, type, nullability, and **allowed values** for categorical columns (`order_status`, `payment_type`).
 - Relationships (join paths in plain language).
 - **Business-metric conventions** (what "customers", "revenue", "order value", "late delivery" mean).
-- Known pitfalls (row multiplication, NULL dates, data range).
+- Known pitfalls (row multiplication, NULL dates, data range). Verified facts to document: 775 orders have no order item; 8 `delivered` orders have a NULL delivery date; 610 products have no category; 99,441 `customer_id` but only 96,096 `customer_unique_id`; data ends on 2018-10-17; review comment columns are mostly NULL.
 
 At runtime `explain_schema` combines the catalog with live introspection (`PRAGMA table_info`, `PRAGMA foreign_key_list`) so that descriptions can never drift from the real DB; a test fails if the catalog mentions a column that does not exist.
+
+---
+
+### 6.9 Build results (Phase 2, completed)
+
+The database is built with one command from the project root:
+
+```
+python data_prep/build_database.py
+```
+
+Optional arguments: `--raw-dir`, `--db-path`, `--schema` (the defaults point to `data/raw/`, `data/processed/olist.db` and `data_prep/schema.sql`). The script builds a temporary file (`olist.db.tmp`) and renames it to `olist.db` only if every check passes (exit code 0). The report is saved to `data/processed/build_report.txt`.
+
+| Check | Result |
+|---|---|
+| Rows loaded | `category_translation` 73 (71 + 2 added), `customers` 99,441, `sellers` 3,095, `products` 32,951, `orders` 99,441, `order_items` 112,650, `order_payments` 103,886, `order_reviews` 99,224; 0 exact duplicate rows dropped |
+| Foreign keys | Loaded with `PRAGMA foreign_keys = ON`; `PRAGMA foreign_key_check` returns 0 violations; `integrity_check` = ok |
+| Sanity queries | `delivered` 96,478; `canceled` 625; distinct `customer_unique_id` 96,096; 775 orders without items; 8 `delivered` orders with NULL delivery date; 610 products without category; 547 orders with more than one review; all equal to the Phase 1 values |
+| Date range | `order_purchase_timestamp` from 2016-09-04 21:15:19 to 2018-10-17 17:30:18 (ISO text) |
+| Database size | About 131 MB |
+| Rebuild from scratch | Deleting `olist.db` and rerunning the command gives the same report |
+| Manual verification | `data_prep/manual_checks.py` compares 10 aggregate queries (SQL on `olist.db` vs pandas on the raw CSVs): 10/10 identical |
+
+Implementation notes: all CSV columns are first read as strings (no numeric inference on IDs or zip prefixes; the zip prefixes had already lost their leading zeros in the CSV and are kept as published), the 2 `lenght` columns are renamed, and the 2 missing categories are inserted before `products` is loaded so the foreign key can be enforced.
 
 ---
 
@@ -957,13 +1036,14 @@ ecommerce-policy-assistant/
 │
 ├── data/
 │   ├── raw/                       # Olist CSVs (downloaded manually; NOT committed)
-│   ├── processed/                 # olist.db and policy_chunks.jsonl, index files (NOT committed; reproducible)
+│   ├── processed/                 # olist.db, policy_chunks.jsonl, index files, schema_verification_report.txt, build_report.txt (NOT committed; reproducible)
 │   └── policies/                  # The 6 policy documents (.md) — committed
 │
 ├── data_prep/                     # Dataset and database preparation (run as scripts)
 │   ├── schema.sql                 # DDL: tables, PKs, FKs, indexes
 │   ├── verify_schema.py           # Compares CSV headers/counts/keys with expected schema; prints report
 │   ├── build_database.py          # Clean CSVs → create olist.db → validate → build report
+│   ├── manual_checks.py           # 10 aggregate queries: SQL on olist.db vs pandas on the raw CSVs
 │   └── build_policy_index.py      # Load policies → chunk → build retrieval index
 │
 ├── src/
@@ -1018,7 +1098,6 @@ ecommerce-policy-assistant/
 │
 ├── finetuning/
 │   └── router/                    # Fully separate experiment track
-│       ├── README_NOTE.md         # (Do NOT create — see note below)
 │       ├── requirements.txt       # Training dependencies (Transformers, PyTorch, etc.)
 │       ├── data/                  # train/val/test/challenge .jsonl + generation scripts
 │       ├── build_dataset.py       # Templates + paraphrase merge + dedup + split
@@ -1051,7 +1130,7 @@ ecommerce-policy-assistant/
     └── test_api.py                # FastAPI TestClient
 ```
 
-> **Note:** remove the `README_NOTE.md` line above from your actual repository: the project must contain **only one** documentation file (`README.md`). It appears in the tree solely to remind you that experiment notes belong in this README (§13) and in `finetuning/router/results/`, not in extra Markdown files. Policy documents in `data/policies/` are data, not documentation.
+> **Note:** the project contains **only one** documentation file (`README.md`). Experiment notes belong in this README (§13) and in `finetuning/router/results/`, not in extra Markdown files. Policy documents in `data/policies/` are data, not documentation.
 
 ### Responsibilities and dependency rules
 
@@ -1083,8 +1162,8 @@ ecommerce-policy-assistant/
 | # | Phase | Objective | Key tasks | Expected output | Depends on | Completion criteria |
 |---|---|---|---|---|---|---|
 | **0** | Project setup | A clean, reproducible repo | Create repo, folder structure, virtual environment, `requirements.txt`, `.gitignore`, `.env.example`, config loader, logging setup, pytest runs | Empty but runnable skeleton | — | `pytest` runs (even with 0 tests); config loads; repo pushed to GitHub |
-| **1** | Dataset acquisition & exploration | Know the real data | Download the Olist dataset; place in `data/raw/`; run `verify_schema.py`; explore with pandas: nulls, duplicates, key uniqueness, status values, date ranges; **reconcile with §5/§6** | Verification report; updated schema decisions (review key, category translation gaps) | 0 | Report reviewed; §6 table design confirmed or corrected against real CSVs |
-| **2** | Database creation | Clean SQLite DB | Write `schema.sql`; write `build_database.py` (clean → load → FK check → indexes); build report | `data/processed/olist.db` + build report | 1 | Row counts match CSVs (minus documented drops); FK check passes; sanity queries (e.g., delivered orders count) give plausible values; rebuild from scratch works with one command |
+| **1** | Dataset acquisition & exploration ✅ **(completed)** | Know the real data | Download the Olist dataset; place in `data/raw/`; run `verify_schema.py`; explore with pandas: nulls, duplicates, key uniqueness, status values, date ranges; **reconcile with §5/§6** | Verification report; updated schema decisions (review key, category translation gaps) | 0 | Report reviewed; §6 table design confirmed or corrected against real CSVs |
+| **2** | Database creation ✅ **(completed)** | Clean SQLite DB | Write `schema.sql`; write `build_database.py` (clean → load → FK check → indexes); build report | `data/processed/olist.db` + build report | 1 | Row counts match CSVs (minus documented drops); FK check passes; sanity queries (e.g., delivered orders count) give plausible values; rebuild from scratch works with one command |
 | **3** | Policy document preparation | Policy knowledge base | Write 6 policy documents with consistent rules; add front matter; peer-review for contradictions | `data/policies/*.md` | 1 (for consistency with statuses/payment types) | All 6 docs exist, each 400–900 words, with headings; rules are concrete and non-contradictory |
 | **4** | SQL tool (core module) | Safe SQL execution | Implement read-only connection, validator, executor; write destructive-SQL tests | `database/` module + tests | 2 | All safety tests pass (INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH/multi-statement/comments tricks are blocked); valid SELECTs return correct rows; timeout & row cap work |
 | **5** | Policy search (core module) | Working retrieval | Loader, chunker, BM25 retriever, index build, threshold calibration plan | `retrieval/` module + tests; chunks file | 3 | Searching 10 hand-picked questions returns the expected chunk in top 3 for at least ~8/10; "no relevant policy" works for an off-topic query |
@@ -1125,23 +1204,23 @@ Work top to bottom; test each item before moving on.
 - [ ] Add logging setup
 - [ ] Confirm `pytest` runs
 
-### Phase 1 — Dataset exploration
-- [ ] Download Olist dataset (Kaggle) into `data/raw/`
-- [ ] Write `verify_schema.py` (headers, row counts, nulls, key uniqueness)
-- [ ] Compare results with §5 and §6; fix the plan where the real data differs
-- [ ] Check `order_status` and `payment_type` distinct values
-- [ ] Check `review_id` / (`review_id`, `order_id`) uniqueness → decide review key
-- [ ] Check missing categories in the translation file
-- [ ] Check orphan rows (items without product/seller/order, etc.)
-- [ ] Note date ranges and NULL patterns
+### Phase 1 — Dataset exploration ✅ (completed)
+- [x] Download Olist dataset (Kaggle) into `data/raw/`
+- [x] Write `verify_schema.py` (headers, row counts, nulls, key uniqueness)
+- [x] Compare results with §5 and §6; fix the plan where the real data differs
+- [x] Check `order_status` and `payment_type` distinct values
+- [x] Check `review_id` / (`review_id`, `order_id`) uniqueness → decide review key
+- [x] Check missing categories in the translation file
+- [x] Check orphan rows (items without product/seller/order, etc.)
+- [x] Note date ranges and NULL patterns
 
-### Phase 2 — Database
-- [ ] Write `schema.sql` (tables, PKs, FKs, indexes)
-- [ ] Implement CSV cleaning (renames, date conversion, types)
-- [ ] Implement `build_database.py` with `foreign_keys = ON`
-- [ ] Produce build report (counts, drops, FK check)
-- [ ] Run 10 sanity queries manually and compare with pandas results
-- [ ] Verify a clean rebuild with one command
+### Phase 2 — Database ✅ (completed)
+- [x] Write `schema.sql` (tables, PKs, FKs, indexes)
+- [x] Implement CSV cleaning (renames, date conversion, types)
+- [x] Implement `build_database.py` with `foreign_keys = ON`
+- [x] Produce build report (counts, drops, FK check)
+- [x] Run 10 sanity queries manually and compare with pandas results (`manual_checks.py`, 10/10 OK)
+- [x] Verify a clean rebuild with one command
 
 ### Phase 3 — Policies
 - [ ] Write `refund_policy.md`
@@ -1253,7 +1332,7 @@ Work top to bottom; test each item before moving on.
 ### Phase 16 — Documentation
 - [ ] Update README with real results and screenshots
 - [ ] Verify setup instructions on a clean environment
-- [ ] Verify folder tree matches reality (and delete `README_NOTE.md` from the tree)
+- [ ] Verify folder tree matches reality
 - [ ] Document known limitations honestly
 
 ### Phase 17 — Final demonstration
@@ -1346,7 +1425,7 @@ Report K = 1, 3, 5. Compare BM25 vs. the optional embedding retriever on the sam
   "notes": "Policy states cancellation is not possible after shipping; the return process applies."
 }
 ```
-*(The numeric value is illustrative; compute the real value from your database during Phase 2.)*
+*(625 is the number of `canceled` orders verified in Phase 1 and confirmed in the built database in Phase 2.)*
 
 **Metrics**
 
@@ -1580,7 +1659,7 @@ Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT sing
 | # | Deliverable | Contents / acceptance |
 |---|---|---|
 | 1 | **Complete Python source code** | `src/assistant/`, `frontend/`, `data_prep/`, in a GitHub repository (and a zip if required) |
-| 2 | **Olist database preparation scripts** | `data_prep/schema.sql`, `verify_schema.py`, `build_database.py` + instructions to download the dataset (the CSVs/DB themselves are *not* committed) |
+| 2 | **Olist database preparation scripts** | `data_prep/schema.sql`, `verify_schema.py`, `build_database.py`, `manual_checks.py` + instructions to download the dataset (the CSVs/DB themselves are *not* committed) |
 | 3 | **Policy documents** | 6 documents in `data/policies/`, `build_policy_index.py` |
 | 4 | **MCP server** | `mcp_server/` with the three required tools, runnable independently |
 | 5 | **Assistant implementation** | Router, text-to-SQL, orchestration, API, UI |
@@ -1621,7 +1700,7 @@ Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT sing
 
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| 1 | Actual CSV schema differs from the plan | Low–Med | Med | Phase 1 verification before any other work; CSV is the source of truth |
+| 1 | Actual CSV schema differs from the plan | Low–Med | Med | **Mitigated:** Phase 1 verification completed and the plan matches the data (§5.4); the CSV remains the source of truth |
 | 2 | LLM generates wrong-but-valid SQL (e.g., row multiplication) | High | High | Conventions in schema catalog; few-shot pitfalls; gold-set evaluation; optional views; show SQL in UI |
 | 3 | LLM too slow / weak on a student laptop | Med | Med | Provider abstraction; smaller model or hosted API; cache schema; low token limits; keep prompts compact |
 | 4 | LLM API cost/quota/network problems during demo | Med | High | Local fallback model; recorded backup; no dependence on external services at demo time if possible |
