@@ -3,8 +3,8 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap). No implementation code is included by design.
-**Progress:** Phases 0, 1 and 2 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Next: Phase 3 (write the 6 policy documents).
-**Last updated:** 2026-11-28
+**Progress:** Phases 0, 1 and 2 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3 (policy documents) is in progress: 1 of 6 written (`cancellation_policy.md`).
+**Last updated:** 2026-11-29
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
 ---
@@ -454,6 +454,19 @@ Implementation notes: all CSV columns are first read as strings (no numeric infe
 - Include concrete, testable rules (numbers of days, conditions) rather than vague text; this makes evaluation possible.
 - Add a couple of **deliberate overlaps/near-duplicates** between documents (e.g., refund vs. return, cancel vs. refund) so retrieval evaluation is realistic.
 - Include a front-matter header and a line stating the document is **fictional, for academic use**.
+- **Headings are not numbered** (`## Cancellation after shipping`, not `## 3. Cancellation after shipping`), so that the heading slug equals the chunk ID used in §7.3 and in the evaluation sets (`cancellation_policy#cancellation-after-shipping`).
+
+**Shared rules (all 6 documents must use exactly these values)**
+
+| Rule | Value |
+|---|---|
+| Order statuses | `created`, `approved`, `invoiced`, `processing`, `shipped`, `delivered`, `canceled`, `unavailable` (same as the dataset) |
+| Customer cancellation | Allowed while the status is `created`, `approved`, `invoiced` or `processing`; not allowed from `shipped` |
+| Cancellation confirmation | Within 24 hours |
+| Seller-initiated cancellation | Within 3 business days after approval, only if the item cannot be supplied |
+| Unpaid order (e.g., boleto) | Canceled automatically after 3 days |
+| Refund | Within 10 business days, through the original payment method, freight included; voucher payments are returned as voucher credit |
+| Return window (change of mind) | 7 days after delivery |
 
 ### 7.2 Document structure (template)
 
@@ -468,12 +481,12 @@ language: en
 
 # Order Cancellation Policy
 
-## 1. Scope
-## 2. Cancellation before shipping
-## 3. Cancellation after shipping
-## 4. Seller-initiated cancellation
-## 5. Refund after cancellation
-## 6. Exceptions
+## Scope
+## Cancellation before shipping
+## Cancellation after shipping
+## Seller-initiated cancellation
+## Refund after cancellation
+## Exceptions
 ```
 
 ### 7.3 Loading, chunking, metadata
@@ -1164,7 +1177,7 @@ ecommerce-policy-assistant/
 | **0** | Project setup | A clean, reproducible repo | Create repo, folder structure, virtual environment, `requirements.txt`, `.gitignore`, `.env.example`, config loader, logging setup, pytest runs | Empty but runnable skeleton | — | `pytest` runs (even with 0 tests); config loads; repo pushed to GitHub |
 | **1** | Dataset acquisition & exploration ✅ **(completed)** | Know the real data | Download the Olist dataset; place in `data/raw/`; run `verify_schema.py`; explore with pandas: nulls, duplicates, key uniqueness, status values, date ranges; **reconcile with §5/§6** | Verification report; updated schema decisions (review key, category translation gaps) | 0 | Report reviewed; §6 table design confirmed or corrected against real CSVs |
 | **2** | Database creation ✅ **(completed)** | Clean SQLite DB | Write `schema.sql`; write `build_database.py` (clean → load → FK check → indexes); build report | `data/processed/olist.db` + build report | 1 | Row counts match CSVs (minus documented drops); FK check passes; sanity queries (e.g., delivered orders count) give plausible values; rebuild from scratch works with one command |
-| **3** | Policy document preparation | Policy knowledge base | Write 6 policy documents with consistent rules; add front matter; peer-review for contradictions | `data/policies/*.md` | 1 (for consistency with statuses/payment types) | All 6 docs exist, each 400–900 words, with headings; rules are concrete and non-contradictory |
+| **3** | Policy document preparation 🔄 **(in progress)** | Policy knowledge base | Write 6 policy documents with consistent rules; add front matter; peer-review for contradictions | `data/policies/*.md` | 1 (for consistency with statuses/payment types) | All 6 docs exist, each 400–900 words, with headings; rules are concrete and non-contradictory |
 | **4** | SQL tool (core module) | Safe SQL execution | Implement read-only connection, validator, executor; write destructive-SQL tests | `database/` module + tests | 2 | All safety tests pass (INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH/multi-statement/comments tricks are blocked); valid SELECTs return correct rows; timeout & row cap work |
 | **5** | Policy search (core module) | Working retrieval | Loader, chunker, BM25 retriever, index build, threshold calibration plan | `retrieval/` module + tests; chunks file | 3 | Searching 10 hand-picked questions returns the expected chunk in top 3 for at least ~8/10; "no relevant policy" works for an off-topic query |
 | **6** | Schema explanation tool | Schema context for SQL generation | Write `schema_descriptions.yaml`; implement introspection + merge; test catalog-vs-DB consistency | `database/schema_catalog.py` + catalog + test | 2 | Output lists every table/column with meaning, allowed values, relationships; consistency test passes |
@@ -1222,10 +1235,10 @@ Work top to bottom; test each item before moving on.
 - [x] Run 10 sanity queries manually and compare with pandas results (`manual_checks.py`, 10/10 OK)
 - [x] Verify a clean rebuild with one command
 
-### Phase 3 — Policies
+### Phase 3 — Policies 🔄 (in progress: 1/6)
 - [ ] Write `refund_policy.md`
 - [ ] Write `delivery_policy.md`
-- [ ] Write `cancellation_policy.md`
+- [x] Write `cancellation_policy.md`
 - [ ] Write `payment_policy.md`
 - [ ] Write `return_policy.md`
 - [ ] Write `customer_support_policy.md`
