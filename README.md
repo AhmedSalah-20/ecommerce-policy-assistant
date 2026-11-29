@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap). No implementation code is included by design.
-**Progress:** Phases 0, 1 and 2 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3 (policy documents) is in progress: 1 of 6 written (`cancellation_policy.md`).
+**Progress:** Phases 0, 1, 2 and 3 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Next: Phase 4 (SQL tool core module).
 **Last updated:** 2026-11-29
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -466,7 +466,31 @@ Implementation notes: all CSV columns are first read as strings (no numeric infe
 | Seller-initiated cancellation | Within 3 business days after approval, only if the item cannot be supplied |
 | Unpaid order (e.g., boleto) | Canceled automatically after 3 days |
 | Refund | Within 10 business days, through the original payment method, freight included; voucher payments are returned as voucher credit |
-| Return window (change of mind) | 7 days after delivery |
+| Return window (change of mind) | 7 days after delivery (the customer must request the return within 7 days) |
+| Defective, damaged or wrong item | Reported within 30 days after delivery; replacement or refund, at the customer's choice |
+| Order not delivered | Refund or new shipment possible 15 days after the estimated delivery date; no automatic compensation for a late delivery |
+| Refund clock (10 business days) starts | Cancellation: when confirmed · Return: when the seller receives and accepts the item · Not delivered: when the request is approved |
+| Return process | Support answers within 2 business days; customer ships within 5 days after authorization; seller inspects within 3 business days after receipt |
+| Return shipping cost | Change of mind: paid by the customer · Defective, damaged or wrong item: paid by the marketplace |
+| Non-returnable items (change of mind) | Made-to-order or personalized, perishable, opened hygiene products |
+| Made-to-order items | Exception to the cancellation rule: cancelable only while `created`, `approved` or `invoiced`, not from `processing` |
+| Shipping | Seller hands the package to the carrier within 3 business days after approval; estimated delivery date is shown at checkout (usually 7 to 20 calendar days) and never changes |
+| Several packages | The order becomes `shipped` when the first package is handed to the carrier, and `delivered` when all packages are delivered |
+| Failed delivery / refused package | 3 delivery attempts, then the package returns to the seller; handled as a return |
+| Delivered but not received | Reported within 7 days after the delivery date |
+| Address change | Only while the status is `created`, `approved`, `invoiced` or `processing` |
+| Currency | Brazilian reais (BRL) |
+| Accepted payment methods | `credit_card`, `boleto`, `voucher`, `debit_card` only |
+| Installments | Credit card only, up to 12, minimum R$ 10 each; the marketplace adds no interest |
+| Boleto | Valid 3 days; a boleto paid before it expires is honored; payment confirmed within 2 business days after being paid |
+| Voucher | Valid 12 months, not convertible to cash, used first when combined with another method |
+| Payment failure | 3 days to retry or change method, then automatic cancellation; duplicate charge refunded within 10 business days |
+| Order status and payment | `created` = not paid yet · `approved` = payment confirmed · `invoiced` = invoice issued · `processing` = seller prepares the package |
+| Support channels | E-mail/contact form, chat, phone; Portuguese and English; chat and phone Monday to Friday, 9:00 to 18:00 (Brasília time) |
+| Support response times | Chat 15 minutes · E-mail and requests 2 business days · Suspected fraud or unknown charge 24 hours · Cancellation confirmation 24 hours |
+| Escalation | Supervisor gives a final answer within 5 business days |
+| Seller disputes | If the seller does not answer within 2 business days, the marketplace decides |
+| Missing order number | Support explains the general rules but cannot decide on a specific order |
 
 ### 7.2 Document structure (template)
 
@@ -525,6 +549,31 @@ The final answer includes a source line per used chunk in a fixed format:
 > *Source: Order Cancellation Policy (`cancellation_policy`), section "Cancellation after shipping"*
 
 The API response also returns structured sources (`doc_id`, `title`, `section`, `chunk_id`, `score`, short snippet) so the UI can render them. The answer-generation prompt requires that policy statements be limited to the retrieved text and that each policy claim be attributable to a retrieved chunk.
+
+### 7.7 Authoring results (Phase 3, completed)
+
+The 6 documents are in `data/policies/`. Each has a front-matter header, unnumbered `##` headings and the line stating that it is fictional.
+
+| Document | Words (without front matter) |
+|---|---|
+| `cancellation_policy.md` | 612 |
+| `customer_support_policy.md` | 572 |
+| `delivery_policy.md` | 608 |
+| `payment_policy.md` | 616 |
+| `refund_policy.md` | 643 |
+| `return_policy.md` | 556 |
+
+**Contradiction review.** The numbers, statuses and conditions of the 6 documents were compared against the shared rules table in §7.1. Five inconsistencies were found and fixed before closing the phase:
+
+| Inconsistency | Fix |
+|---|---|
+| Cancellation said no cancellation after `shipped`, but also allowed canceling unshipped items of a partly shipped order | An order with several packages becomes `shipped` when the first package is handed over; no item can then be canceled (also stated in the delivery policy) |
+| Made-to-order items could be canceled in `created` or `approved`, which left `invoiced` undefined | Cancelable in `created`, `approved` or `invoiced`; documented as the only exception to the cancellation rule |
+| Boleto: "canceled if not confirmed within 3 days" conflicted with "confirmed within 2 business days after payment" | Wording changed to "if no payment is received within 3 days"; a boleto paid before it expires is honored |
+| Refund said a return must be "returned" within 7 days, while the return policy lets the customer ship up to 5 days after authorization | Refund policy now says the return must be **requested** within 7 days and accepted by the seller |
+| Same 3-day limit appeared with different verbs ("confirmed" vs "received") in cancellation and payment | Both documents use "received" |
+
+Because the policies were written for this project, they are fictional (see §1). Chunk IDs follow the heading slugs (for example `cancellation_policy#cancellation-after-shipping`); the gold chunk IDs of the retrieval evaluation (§18.3) must be re-validated whenever a heading changes.
 
 ---
 
@@ -1177,7 +1226,7 @@ ecommerce-policy-assistant/
 | **0** | Project setup | A clean, reproducible repo | Create repo, folder structure, virtual environment, `requirements.txt`, `.gitignore`, `.env.example`, config loader, logging setup, pytest runs | Empty but runnable skeleton | — | `pytest` runs (even with 0 tests); config loads; repo pushed to GitHub |
 | **1** | Dataset acquisition & exploration ✅ **(completed)** | Know the real data | Download the Olist dataset; place in `data/raw/`; run `verify_schema.py`; explore with pandas: nulls, duplicates, key uniqueness, status values, date ranges; **reconcile with §5/§6** | Verification report; updated schema decisions (review key, category translation gaps) | 0 | Report reviewed; §6 table design confirmed or corrected against real CSVs |
 | **2** | Database creation ✅ **(completed)** | Clean SQLite DB | Write `schema.sql`; write `build_database.py` (clean → load → FK check → indexes); build report | `data/processed/olist.db` + build report | 1 | Row counts match CSVs (minus documented drops); FK check passes; sanity queries (e.g., delivered orders count) give plausible values; rebuild from scratch works with one command |
-| **3** | Policy document preparation 🔄 **(in progress)** | Policy knowledge base | Write 6 policy documents with consistent rules; add front matter; peer-review for contradictions | `data/policies/*.md` | 1 (for consistency with statuses/payment types) | All 6 docs exist, each 400–900 words, with headings; rules are concrete and non-contradictory |
+| **3** | Policy document preparation ✅ **(completed)** | Policy knowledge base | Write 6 policy documents with consistent rules; add front matter; peer-review for contradictions | `data/policies/*.md` | 1 (for consistency with statuses/payment types) | All 6 docs exist, each 400–900 words, with headings; rules are concrete and non-contradictory |
 | **4** | SQL tool (core module) | Safe SQL execution | Implement read-only connection, validator, executor; write destructive-SQL tests | `database/` module + tests | 2 | All safety tests pass (INSERT/UPDATE/DELETE/DROP/PRAGMA/ATTACH/multi-statement/comments tricks are blocked); valid SELECTs return correct rows; timeout & row cap work |
 | **5** | Policy search (core module) | Working retrieval | Loader, chunker, BM25 retriever, index build, threshold calibration plan | `retrieval/` module + tests; chunks file | 3 | Searching 10 hand-picked questions returns the expected chunk in top 3 for at least ~8/10; "no relevant policy" works for an off-topic query |
 | **6** | Schema explanation tool | Schema context for SQL generation | Write `schema_descriptions.yaml`; implement introspection + merge; test catalog-vs-DB consistency | `database/schema_catalog.py` + catalog + test | 2 | Output lists every table/column with meaning, allowed values, relationships; consistency test passes |
@@ -1235,15 +1284,15 @@ Work top to bottom; test each item before moving on.
 - [x] Run 10 sanity queries manually and compare with pandas results (`manual_checks.py`, 10/10 OK)
 - [x] Verify a clean rebuild with one command
 
-### Phase 3 — Policies 🔄 (in progress: 1/6)
-- [ ] Write `refund_policy.md`
-- [ ] Write `delivery_policy.md`
+### Phase 3 — Policies ✅ (completed)
+- [x] Write `refund_policy.md`
+- [x] Write `delivery_policy.md`
 - [x] Write `cancellation_policy.md`
-- [ ] Write `payment_policy.md`
-- [ ] Write `return_policy.md`
-- [ ] Write `customer_support_policy.md`
-- [ ] Review for contradictions and concrete rules
-- [ ] Mark documents as fictional/academic
+- [x] Write `payment_policy.md`
+- [x] Write `return_policy.md`
+- [x] Write `customer_support_policy.md`
+- [x] Review for contradictions and concrete rules
+- [x] Mark documents as fictional/academic
 
 ### Phase 4 — SQL tool core
 - [ ] Implement read-only connection (read-only mode + `query_only` + authorizer)
