@@ -1,4 +1,4 @@
-
+﻿
 import os
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import yaml
 from dotenv import load_dotenv
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "configs" / "settings.yaml"
 ENV_PATH = PROJECT_ROOT / ".env"
 

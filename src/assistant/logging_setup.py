@@ -1,7 +1,7 @@
 
 import logging
 
-from src.config import load_config
+from assistant.config import load_config
 
 
 def setup_logging() -> None:

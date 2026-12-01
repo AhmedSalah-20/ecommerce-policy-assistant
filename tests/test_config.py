@@ -1,6 +1,5 @@
 
-from src.config import load_config
-
+from assistant.config import load_config
 
 def test_load_config_contains_expected_sections():
     config = load_config()
