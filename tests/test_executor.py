@@ -155,3 +155,55 @@ def test_real_db_large_result_is_truncated():
     result = execute_query("SELECT order_id FROM orders", REAL_DB, max_rows=100)
     assert result["row_count"] == 100
     assert result["truncated"] is True
+
+
+BYPASS_ATTEMPTS = [
+    "SELECT load_extension('evil.dll')",
+    "SELECT readfile('C:/Windows/win.ini')",
+    "SELECT writefile('x.txt', 'hello')",
+    'SELECT * FROM "sqlite_master"',
+    "dElEtE FROM orders",
+    "SELECT 1\n;\nDROP TABLE orders",
+    "SELECT name FROM orders UNION SELECT name FROM sqlite_master",
+    "WITH t AS (SELECT * FROM sqlite_master) SELECT * FROM t",
+]
+
+
+@pytest.mark.parametrize("sql", BYPASS_ATTEMPTS)
+def test_bypass_attempts_never_succeed(db_path, sql):
+    result = execute_query(sql, db_path)
+    assert "error" in result
+    check = sqlite3.connect(db_path)
+    assert check.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 3
+    check.close()
+
+
+@needs_real_db
+def test_real_db_group_by_status():
+    result = execute_query(
+        "SELECT order_status, COUNT(*) AS n FROM orders GROUP BY order_status ORDER BY n DESC",
+        REAL_DB,
+    )
+    assert result["row_count"] == 8
+    assert result["rows"][0] == ["delivered", 96478]
+
+
+@needs_real_db
+def test_real_db_orders_without_items():
+    result = execute_query(
+        "SELECT COUNT(*) FROM orders o LEFT JOIN order_items i ON o.order_id = i.order_id "
+        "WHERE i.order_id IS NULL",
+        REAL_DB,
+    )
+    assert result["rows"] == [[775]]
+
+
+@needs_real_db
+def test_real_db_file_is_never_modified():
+    import hashlib
+
+    before = hashlib.sha256(REAL_DB.read_bytes()).hexdigest()
+    for sql in BYPASS_ATTEMPTS + ["DELETE FROM orders", "DROP TABLE orders"]:
+        execute_query(sql, REAL_DB)
+    after = hashlib.sha256(REAL_DB.read_bytes()).hexdigest()
+    assert before == after

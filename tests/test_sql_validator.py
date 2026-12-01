@@ -113,3 +113,23 @@ def test_too_long_query_is_rejected():
 def test_non_string_is_rejected():
     with pytest.raises(SQLValidationError):
         validate_sql(None)  # type: ignore[arg-type]
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        'SELECT * FROM "sqlite_master"',
+        "SELECT * FROM [sqlite_master]",
+        "SELECT * FROM `sqlite_master`",
+        "SELECT * FROM main.sqlite_master",
+        "SELECT * FROM temp.sqlite_temp_master",
+        "SELECT name FROM orders UNION SELECT name FROM sqlite_master",
+        "SELECT * FROM orders WHERE order_id IN (SELECT tbl_name FROM sqlite_master)",
+        "WITH t AS (SELECT * FROM sqlite_master) SELECT * FROM t",
+        "dElEtE FROM orders",
+        "  \n\t DROP TABLE orders",
+        "SELECT 1\n;\nDROP TABLE orders",
+    ],
+)
+def test_obfuscated_and_system_table_attacks_are_rejected(sql):
+    with pytest.raises(SQLValidationError):
+        validate_sql(sql)
