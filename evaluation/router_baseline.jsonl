@@ -1,0 +1,44 @@
+{"id":"r-0001","question":"How many orders were delivered in 2017?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0002","question":"What was the total payment value recorded in 2017?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0003","question":"Which are the top 5 sellers by item revenue?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0004","question":"What is the average review score by product category?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0005","question":"Can I see the count of orders by status?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0006","question":"What is the number of unique customers by state?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0007","question":"Count the orders by month in 2018.","label":"sql","source":"manual","template_id":null}
+{"id":"r-0008","question":"Which product category had the highest sales?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0009","question":"What is the average freight value by seller state?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0010","question":"List 10 largest orders by payment value.","label":"sql","source":"manual","template_id":null}
+{"id":"r-0011","question":"What percentage of orders were canceled in 2017?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0012","question":"What is the number of products in each category?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0013","question":"Which city has the most customers?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0014","question":"What is the average number of days between purchase and delivery for delivered orders?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0015","question":"How many reviews were submitted with a score of 5?","label":"sql","source":"manual","template_id":null}
+{"id":"r-0016","question":"Can a customer cancel an order after it has shipped?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0017","question":"How many days do I have to request a return after delivery?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0018","question":"Who pays return shipping if I changed my mind?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0019","question":"When should a credit-card refund arrive?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0020","question":"What payment methods are accepted?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0021","question":"When does an unpaid boleto expire?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0022","question":"What should I do if my order is marked delivered but never arrived?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0023","question":"Can I return an opened item?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0024","question":"How long does a supervisor have to provide a final answer?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0025","question":"What happens if the seller does not supply an item?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0026","question":"How do I request a refund?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0027","question":"What is the estimated delivery time?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0028","question":"Can I cancel a made-to-order item after invoicing?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0029","question":"What happens if boleto payment is not received within 3 days?","label":"policy","source":"manual","template_id":null}
+{"id":"r-0030","question":"How many orders were canceled in 2017, and can an order be canceled after shipping?","label":"both","source":"manual","template_id":null}
+{"id":"r-0031","question":"How many orders were delivered in 2017, and what should I do if an order never arrived?","label":"both","source":"manual","template_id":null}
+{"id":"r-0032","question":"Which payment method was most common in 2017, and when does an unpaid boleto expire?","label":"both","source":"manual","template_id":null}
+{"id":"r-0033","question":"How many order items were sold by seller state, and who pays return shipping for a change of mind?","label":"both","source":"manual","template_id":null}
+{"id":"r-0034","question":"What was the average review score in 2017, and can customers return an opened product?","label":"both","source":"manual","template_id":null}
+{"id":"r-0035","question":"What were the top 5 product categories by sales, and what is the return window?","label":"both","source":"manual","template_id":null}
+{"id":"r-0036","question":"Count orders by status, and when is a refund issued for card payments?","label":"both","source":"manual","template_id":null}
+{"id":"r-0037","question":"Which state had the most orders, and what delivery estimate should a customer expect?","label":"both","source":"manual","template_id":null}
+{"id":"r-0038","question":"How many boleto payments were recorded in 2017, and how long do I have to request a refund?","label":"both","source":"manual","template_id":null}
+{"id":"r-0039","question":"List the top 10 sellers by revenue, and can a buyer cancel after shipment?","label":"both","source":"manual","template_id":null}
+{"id":"r-0040","question":"What is the average delivery time by state, and what should I do if tracking says delivered but I received nothing?","label":"both","source":"manual","template_id":null}
+{"id":"r-0041","question":"What is the number of order reviews in 2018, and what happens if a seller fails to supply an item?","label":"both","source":"manual","template_id":null}
+{"id":"r-0042","question":"Which product category had the highest average review score, and who pays return shipping for a change of mind?","label":"both","source":"manual","template_id":null}
+{"id":"r-0043","question":"How many orders were placed per month in 2017, and what payment methods are accepted?","label":"both","source":"manual","template_id":null}
+{"id":"r-0044","question":"Which city had the most customers, and when will a credit-card refund arrive?","label":"both","source":"manual","template_id":null}
