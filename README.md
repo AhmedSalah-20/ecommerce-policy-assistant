@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–10 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 97.7% (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). The full test suite passes (257 tests). Next: Phase 11 (FastAPI).
+**Progress:** Phases 0–11 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). The full test suite passes (298 tests). Next: Phase 12 (Streamlit frontend).
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -551,7 +551,7 @@ language: en
 - A **minimum score threshold** (calibrated on the retrieval test set) decides whether the result is "relevant". Below the threshold → return an empty result with a `no_relevant_policy` flag.
 - On empty/low-confidence retrieval, the assistant answers: *"I could not find a policy that covers this question"* and may suggest contacting support. It must **not** answer from general knowledge or invent rules.
 - BM25 scores are not normalized across queries, so calibrate the threshold empirically (e.g., choose the value that best separates answerable from unanswerable test questions), and re-calibrate if the retriever changes.
-- `policy.min_score` is currently `0.3`. A fixed BM25 score cannot separate on-topic from off-topic questions here (an off-topic "Delete all orders" scored 5.5 because "orders" occurs in the policies, while a valid "What is the cancellation policy?" scores about 0.5), so the threshold only removes questions with no matching words. Relevance is judged by the answer step (§11.6): the model sets `answerable: false` when the passages do not answer the question, and the assistant then abstains and shows no sources. Re-check the threshold against the full retrieval evaluation set (§18.3).
+- `policy.min_score` is currently `0.3`. A fixed BM25 score cannot separate on-topic from off-topic questions here (an off-topic "Delete all orders" scored 5.5 because "orders" occurs in the policies, while a valid "What is the cancellation policy?" scores about 0.5), so the threshold only removes questions with no matching words. Relevance is judged by the answer step (§11.6): the model sets `answerable: false` when the passages do not answer the question, and the assistant then abstains and shows no sources. The threshold was checked against the 48-question gold set in Phase 11 (§18.3.1).
 
 ### 7.6 Citing sources
 
@@ -591,7 +591,7 @@ Because the policies were written for this project, they are fictional (see §1)
 - `src/assistant/retrieval/chunker.py` creates section-level chunks, stable heading-slug IDs, continuation suffixes for long sections, and title/section context.
 - `data_prep/build_policy_index.py` rebuilds `data/processed/policy_chunks.jsonl` from the policy Markdown files. The generated index contains 51 chunks for the current six documents.
 - `src/assistant/retrieval/bm25_retriever.py` loads the JSONL, ranks with BM25, supports an optional document filter, and returns structured results with a `no_relevant_policy` flag when scores fall below the configured threshold.
-- Initial smoke evaluation: the expected chunk appears in the top three for 8 of 10 hand-picked questions; an off-topic CEO question is correctly rejected. The score threshold was lowered to `0.3` in Phase 10 (see §7.5) and must be re-checked on the full retrieval evaluation set (§18.3).
+- Initial smoke evaluation: the expected chunk appears in the top three for 8 of 10 hand-picked questions; an off-topic CEO question is correctly rejected. The score threshold was lowered to `0.3` in Phase 10 (see §7.5) and was checked on the retrieval gold set in Phase 11 (§18.3.1).
 - At Phase 5 completion, the focused chunker, retriever, loader, and full-suite tests passed (149 tests).
 
 ---
@@ -943,7 +943,8 @@ Given the user question, output one of `sql`, `policy`, `both`, plus a confidenc
 - `src/assistant/routing/base.py` defines the `Router` protocol and `RoutePrediction` (`label`, `confidence`); `RuleBasedRouter` implements it with normalized keyword/pattern cues and a configurable `both` fallback. Confidence is a simple evidence score, not a calibrated probability.
 - `evaluation/router_baseline.jsonl` contains 44 hand-labeled questions, balanced across `sql` (15), `policy` (14), and `both` (15). It is a quick baseline set, not the larger held-out test/challenge split planned for the training experiment.
 - Run `python -m evaluation.evaluate_router` from the repository root. The script prints accuracy and macro-F1, lists mistakes, and writes per-question predictions, per-class precision/recall/F1, and the confusion matrix to `evaluation/results/router_baseline.json` (generated result is ignored by Git).
-- R0 achieved **97.7% accuracy** and **0.978 macro-F1** on these 44 examples. The recorded false positive is “Can I see the count of orders by status?” (`sql` labeled, `both` predicted): `can I` is a policy cue despite the question only requesting database data. This illustrates the lexical-overlap weakness described in §11.3.
+- R0 first achieved **97.7% accuracy** and **0.978 macro-F1** on these 44 examples. The one error was “Can I see the count of orders by status?” (`sql` labeled, `both` predicted): `can I` is a policy cue even when the question only asks to view data. In Phase 11 the cue was narrowed so that `can/could/may I` followed by `see`, `view`, `show`, `list`, `count`, `know` or `get a list/count/breakdown` is no longer a policy cue; R0 now reaches **100% accuracy and macro-F1 1.000** on the quick set, and 7 new held-out phrasings (for example “Can I return a product after 30 days?” stays `policy`) are covered in `tests/test_router.py`.
+- **Caveat:** this fix was made after seeing the quick set, so 100% on it overstates real accuracy. The unbiased comparison of R0, R1 and R2 uses the held-out test and challenge sets of Phase 13, and R0's lexical weaknesses (§11.3) remain the motivation for that experiment.
 
 ### 11.6 Orchestration results (Phase 9–10, completed)
 
@@ -1166,6 +1167,7 @@ Example result table (structure only):
 ecommerce-policy-assistant/
 ├── README.md                      # This document (single documentation file)
 ├── run_mcp_server.py              # Start the MCP stdio server from a source checkout
+├── run_api.py                     # Start the FastAPI backend on 127.0.0.1:8000
 ├── requirements.txt               # Pinned runtime dependencies (MVP)
 ├── .env.example                   # Template for LLM provider settings (no secrets)
 ├── .gitignore                     # Ignores data/raw, DB file, .env, model weights, caches
@@ -1240,6 +1242,7 @@ ecommerce-policy-assistant/
 │       │
 │       └── api/
 │           ├── main.py            # FastAPI app, endpoints, error handlers
+│           ├── runtime.py         # Builds the assistant + MCP client once at start-up (tolerates partial failure)
 │           └── schemas.py         # Pydantic request/response models
 │
 ├── frontend/
@@ -1258,6 +1261,8 @@ ecommerce-policy-assistant/
 ├── evaluation/
 │   ├── router_baseline.jsonl      # 44 hand-labeled Phase 8 questions
 │   ├── evaluate_router.py         # Metrics, confusion matrix, and error report
+│   ├── retrieval_gold.jsonl       # 48 questions with gold chunk IDs and evidence phrases
+│   ├── evaluate_retrieval.py      # P@K, R@K, MRR, Hit@K, threshold sweep
 │   ├── datasets/
 │   │   ├── router_eval.jsonl      # (points to finetuning test/challenge or copies)
 │   │   ├── sql_gold.jsonl         # question + gold SQL (+ cached gold result)
@@ -1280,6 +1285,7 @@ ecommerce-policy-assistant/
     ├── test_chunker.py
     ├── test_retriever.py
     ├── test_router.py
+    ├── test_retrieval_eval.py     # Gold labels valid + ranking quality does not regress
     ├── scripted_llm.py            # Test helper: prompt-aware scripted chat model
     ├── test_langchain_adapters.py # Provider factory, LLM client, prompts, structured outputs, tool adapters
     ├── test_langgraph.py          # Conditional edges, bounded repair, abstention, relevance gate
@@ -1334,7 +1340,7 @@ ecommerce-policy-assistant/
 | **8** | Query router (baseline) ✅ **(completed)** | Working R0 router | Implement `Router` interface and rule-based router; write 40–60 labeled quick tests | `routing/` module | — (can be done in parallel with 4–7) | Baseline reaches a sensible first accuracy on your quick set; failure cases documented |
 | **9** | LangChain + LLM integration ✅ **(completed)** | Reliable LLM access | Choose provider (local Ollama or hosted); implement `LLMClient` through LangChain; write prompt and structured-output templates; add retries, timeout and error mapping; create a fake chat model | `llm/` + `langchain/` | 0 | LangChain provider/model switching works through config; prompt, structured-output, timeout and fake-model tests pass |
 | **10** | LangGraph orchestration ✅ **(completed)** | End-to-end bounded pipeline | MCP client; LangGraph state and conditional nodes; text-to-SQL repair loop; answer composition; policy "not found"; combined-question splitting; trace objects | `orchestration/` + `text2sql/` + `mcp_client/` | 7, 8, 9 | The compiled graph answers the 8 example questions from §3 with correct tool selection and a bounded, testable flow; no open-ended agent loop remains |
-| **11** | API development | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
+| **11** | API development ✅ **(completed)** | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
 | **12** | Frontend development | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
 | — | **MVP milestone** | Working assistant | — | End-to-end demo of all three question types | 0–12 | You can demo SQL, policy, combined, and "no answer" questions live |
 | **13** | Fine-tuning experiment | Router experiment | Build dataset (§13.3), R1 baseline, R2 fine-tuning on Colab/Kaggle, evaluate, integrate `model_router.py` behind a config switch | `finetuning/router/` + saved model + metrics | 8 (baseline), MVP running | Test/challenge metrics produced for R0, R1, R2; model loadable by the assistant via config; assistant still works with R0 |
@@ -1452,13 +1458,13 @@ Work top to bottom; test each item before moving on.
 - [x] Build trace object (route, tools, SQL, sources, latency)
 - [x] Test the 8 example questions from §3 end to end
 
-### Phase 11 — API
-- [ ] Define Pydantic request/response models
-- [ ] Implement `GET /health`
-- [ ] Implement `POST /chat`
-- [ ] Implement `GET /schema`
-- [ ] Add input validation (length, empty) and error handlers
-- [ ] API tests with `TestClient`
+### Phase 11 — API ✅ (completed)
+- [x] Define Pydantic request/response models
+- [x] Implement `GET /health`
+- [x] Implement `POST /chat`
+- [x] Implement `GET /schema`
+- [x] Add input validation (length, empty) and error handlers
+- [x] API tests with `TestClient`
 
 ### Phase 12 — Frontend
 - [ ] Question input and submit
@@ -1487,7 +1493,7 @@ Work top to bottom; test each item before moving on.
 
 ### Phase 14 — Evaluation
 - [ ] Build `sql_gold.jsonl` (≈40 questions with verified gold SQL)
-- [ ] Build `retrieval_gold.jsonl` (≈30 questions with gold chunk IDs)
+- [x] Build `retrieval_gold.jsonl` (48 questions with gold chunk IDs; done early in Phase 11, `evaluate_retrieval.py` included)
 - [ ] Build `e2e_eval.jsonl` (≈50–60 questions, all categories)
 - [ ] Implement and run the four evaluation scripts
 - [ ] Save results tables and error analyses
@@ -1565,6 +1571,19 @@ Evaluate at four levels, plus an error-analysis habit: for every evaluation, **s
 | No-answer accuracy | fraction of unanswerable questions for which `no_relevant_policy = true` (and the false-rejection rate on answerable ones) |
 
 Report K = 1, 3, 5. Compare BM25 vs. the optional embedding retriever on the same set. Because chunk IDs depend on headings, **re-validate gold chunk IDs whenever policy documents are edited**.
+
+#### 18.3.1 Results on the gold set (Phase 11)
+
+`evaluation/retrieval_gold.jsonl` holds 48 questions: 40 answerable (1–2 gold chunk IDs each, 6 documents covered, with paraphrases and refund/return/cancellation near-misses) and 8 unanswerable (off-topic or SQL-type). Every answerable question carries an `evidence` phrase that must appear in a gold chunk, so a heading change or a wrong label fails the test instead of silently skewing the metrics. Run `python -m evaluation.evaluate_retrieval`; the result is written to `evaluation/results/retrieval.json`. The labels were written by one person, so a second review is still recommended.
+
+| Retriever state | Hit@1 | Hit@3 | Hit@5 | Recall@3 | MRR |
+|---|---|---|---|---|---|
+| BM25, aliases only | 0.700 | 0.800 | 0.900 | 0.787 | 0.786 |
+| BM25 + light suffix stemmer (current) | 0.625 | 0.875 | 0.900 | 0.838 | 0.754 |
+
+- The stemmer (`stem` in `bm25_retriever.py`) helps top-3 coverage, which is what the assistant sends to the LLM, but slightly lowers top-1 accuracy and MRR; this trade-off is accepted.
+- Remaining top-3 misses are vocabulary gaps ("money back" vs "refund", "damaged" vs "defective"); semantic or hybrid retrieval (§7.4, §25) is the planned remedy if they matter.
+- **Threshold calibration:** from `min_score` 0.1 to 2.0 the results are identical (0% of valid questions rejected, 50% of off-topic questions rejected, namely those with no matching word at all). From 3.0 upward valid questions start to be rejected (3% at 3.0, 20% at 5.0) while off-topic rejection only reaches 75%. A BM25 score therefore cannot separate on-topic from off-topic questions here, and `policy.min_score` stays at `0.3`; relevance is decided by the answer step (§11.6).
 
 ### 18.4 End-to-end evaluation
 
@@ -1771,6 +1790,17 @@ Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT sing
 
 - `GET /health` → `{ "status": "ok", "database": "ok", "policy_index": "ok", "mcp_server": "ok", "llm": "configured", "router": "rule_based" }`
 - `GET /schema` → compact schema overview (tables, columns, relationships) as JSON.
+
+### 20.5 Implementation results (Phase 11, completed)
+
+- Start the backend with `python run_api.py` (binds to `127.0.0.1:8000`; interactive docs at `/docs`). The MCP server subprocess and the LLM client are created once at start-up and closed at shutdown.
+- **Endpoints:** `GET /health`, `POST /chat`, `GET /schema`, and the optional `GET /policies`. Every response carries an `X-Request-ID` header, and the same `request_id` appears in the body and in the logs.
+- **Validation:** the `question` is trimmed, must be 1–500 characters and contain no control characters; unknown fields are rejected. Invalid input returns the standard `422`.
+- **Errors:** an unanswerable question is a `200` with `status` `unsupported`, `no_policy_found`, or `sql_failed`. A backend or LLM failure returns `503` with `{status: "error", message, request_id}`; an unexpected exception returns `500` with the same shape. Neither contains a stack trace, a file path, or provider details; those go to the log only.
+- **Degraded start-up:** if the LLM is not configured or the MCP server cannot start, the app still starts; `/health` reports `degraded` with the failing part, and `/chat` returns `503`.
+- `debug: true` adds the tool trace (tool, arguments, outcome, duration) to the `/chat` response.
+- No CORS is enabled: the Streamlit UI calls the API from its own server process, and the API listens on localhost only.
+- Verified live (real MCP subprocess and Gemini): `/health` all `ok`; the combined canceled-orders and cancellation-policy question returned 625 with the "Cancellation after shipping" source; an empty question returned `422`. The API test file `tests/test_api.py` has 24 tests.
 
 ---
 

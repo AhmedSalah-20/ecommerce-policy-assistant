@@ -58,7 +58,7 @@ def test_quick_benchmark_is_balanced_and_records_all_predictions():
     assert len(report["misclassifications"]) == sum(
         not prediction["correct"] for prediction in report["predictions"]
     )
-    assert [item["id"] for item in report["misclassifications"]] == ["r-0005"]
+    assert report["misclassifications"] == []  # r-0005 ("Can I see the count...") fixed in Phase 11
 
 
 def test_dataset_loader_reports_duplicate_ids(tmp_path):
@@ -71,3 +71,21 @@ def test_dataset_loader_reports_duplicate_ids(tmp_path):
 
     with pytest.raises(ValueError, match="duplicate id"):
         load_dataset(path)
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        # "can I" followed by a data-viewing verb asks for database data, not a rule.
+        ("Can I see the count of orders by status?", "sql"),
+        ("Can I see the average review score per state?", "sql"),
+        ("Could I view the number of sellers by state?", "sql"),
+        ("May I know how many customers placed orders in 2017?", "sql"),
+        # "can I" followed by an action is still a policy question.
+        ("Can I return a product after 30 days?", "policy"),
+        ("Can I get a refund for a canceled order?", "policy"),
+        ("Can I see how many orders were canceled and can I cancel after shipping?", "both"),
+    ],
+)
+def test_can_i_questions_follow_what_is_being_asked(question, expected):
+    assert RuleBasedRouter().predict(question).label == expected

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from assistant.retrieval.bm25_retriever import BM25Retriever
+from assistant.retrieval.bm25_retriever import BM25Retriever, stem, tokenize
 from assistant.retrieval.chunker import chunk_policies
 from assistant.retrieval.loader import DEFAULT_POLICIES_DIR, load_policies
 
@@ -103,3 +103,23 @@ def test_document_name_queries_are_not_dominated_by_the_word_policy(question, do
 
 def test_query_made_only_of_generic_words_still_searches(retriever):
     assert retriever.search("policy").results
+
+
+@pytest.mark.parametrize(
+    ("variants", "stem_form"),
+    [
+        (("return", "returns", "returned"), "return"),
+        (("damage", "damaged"), "damag"),
+        (("item", "items"), "item"),
+        (("refund", "refunded", "refunds"), "refund"),
+        (("change", "changed"), "chang"),
+    ],
+)
+def test_word_forms_share_one_index_term(variants, stem_form):
+    assert {tokenize(word)[0] for word in variants} == {stem_form}
+
+
+def test_stem_leaves_short_words_numbers_and_double_s_alone():
+    assert [stem(word) for word in ("is", "day", "30", "business", "address")] == [
+        "is", "day", "30", "business", "address",
+    ]
