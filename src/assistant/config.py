@@ -25,6 +25,7 @@ def load_config() -> dict:
         "LLM_PROVIDER": "provider",
         "LLM_MODEL": "model",
         "LLM_API_KEY": "api_key",
+        "LLM_BASE_URL": "base_url",
     }
 
     for environment_name, config_key in environment_variables.items():

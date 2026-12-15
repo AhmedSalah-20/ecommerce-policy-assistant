@@ -293,3 +293,20 @@ def test_google_style_503_is_mapped_to_unavailable_and_retryable():
 
     error = map_provider_error(FakeGoogleError("503 UNAVAILABLE. This model is currently experiencing high demand."))
     assert isinstance(error, LLMUnavailableError) and error.retryable
+
+
+def test_ollama_provider_needs_no_api_key_and_uses_base_url():
+    pytest.importorskip("langchain_ollama")
+    from assistant.langchain.model_factory import create_chat_model
+
+    model = create_chat_model({"provider": "ollama", "model": "qwen2.5:7b", "base_url": "http://example:1234"})
+    assert type(model).__name__ == "ChatOllama" and model.base_url == "http://example:1234" and model.model == "qwen2.5:7b"
+    with pytest.raises(LLMConfigError):
+        create_chat_model({"provider": "ollama"})  # model name is still required
+
+
+def test_connection_refused_maps_to_unavailable():
+    import httpx
+    from assistant.llm.client import LLMUnavailableError, map_provider_error
+
+    assert isinstance(map_provider_error(httpx.ConnectError("All connection attempts failed")), LLMUnavailableError)

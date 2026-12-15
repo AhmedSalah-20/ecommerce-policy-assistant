@@ -96,7 +96,7 @@ def map_provider_error(error: Exception) -> LLMError:
         return LLMRateLimitError(f"LLM rate limit reached: {message}")
     if status in (401, 403) or "authentication" in name or "permission" in name:
         return LLMAuthError(f"LLM credentials were rejected: {message}")
-    if (isinstance(status, int) and status >= 500) or "connection" in name or "overloaded" in name or "unavailable" in lowered or "high demand" in lowered:
+    if (isinstance(status, int) and status >= 500) or "connect" in name or "connection refused" in lowered or "overloaded" in name or "unavailable" in lowered or "high demand" in lowered:
         return LLMUnavailableError(f"LLM provider unavailable: {message}")
     return LLMError(f"LLM call failed: {message}")
 

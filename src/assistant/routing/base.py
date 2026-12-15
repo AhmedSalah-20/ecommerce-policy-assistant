@@ -11,6 +11,7 @@ RouteLabel = Literal["sql", "policy", "both"]
 class RoutePrediction:
     label: RouteLabel
     confidence: float
+    fallback: bool = False  # True when 'both' was chosen only because the router was unsure
 
 
 class Router(Protocol):
