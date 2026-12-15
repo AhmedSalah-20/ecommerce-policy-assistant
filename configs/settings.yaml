@@ -32,4 +32,8 @@ llm:
   max_retry_wait_seconds: 40   # longest wait honoured when the provider says 'retry in N s' (free tiers)
 
 router:
+  # type: rule_based (default, no extra packages) | model (trained router; see README 13.6)
+  type: rule_based
   default_route: both
+  # model_path: finetuning/router/models/distilbert_seed3   (directory = transformer, *.joblib = TF-IDF+LR)
+  # min_confidence: 0.6   (below this a model router falls back to 'both')

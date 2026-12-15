@@ -1,0 +1,182 @@
+{"question": "evidence required for a broken watch claim", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0733", "group": "pol_damage_proof"}
+{"question": "nmuber of 3-star reviews. Also, what does cancelling a shipped order cost me?", "label": "both", "source": "noisy", "template_id": "both_sql_reviews_stars", "id": "r-1186", "group": "both_sql_reviews_stars"}
+{"question": "Do I need photos to return a damaged jacket?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0728", "group": "pol_damage_proof"}
+{"question": "return window for a phone; additionally, how many reviews gave 20 stars?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1049", "group": "both_sql_reviews_stars"}
+{"question": "number of 3-star reviews; additionally, support phone or email?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1030", "group": "both_sql_reviews_stars"}
+{"question": "What is the avergae review score for health and beauty products?", "label": "sql", "source": "noisy", "template_id": "sql_review_category", "id": "r-1179", "group": "sql_review_category"}
+{"question": "How many items were sold in the toys category in 2016?", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0436", "group": "sql_orders_items"}
+{"question": "How many reviews gave 3 stars; additionally, what if support does not solve my problem about a wrong item?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1045", "group": "both_sql_reviews_stars"}
+{"question": "Is a used phone eligible for return?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0685", "group": "pol_used_return"}
+{"question": "returns of opened dress; additionally, count reviews with a score of 20?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1061", "group": "both_sql_reviews_stars"}
+{"question": "evidence required for a broken laptop claim", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0743", "group": "pol_damage_proof"}
+{"question": "Am I allowed to reject a parcel with a rude seller. Also, number of 3-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1065", "group": "both_sql_reviews_stars"}
+{"question": "returns of opened toy", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0689", "group": "pol_used_return"}
+{"question": "Count reviews with a score of 20. Also, if I return a phone, how is a credit card payment refunded?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1034", "group": "both_sql_reviews_stars"}
+{"question": "What percentage of orders in 2017 were approved?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0455", "group": "sql_share_status"}
+{"question": "Can I retrun a used toy?", "label": "policy", "source": "noisy", "template_id": "pol_used_return", "id": "r-1244", "group": "pol_used_return"}
+{"question": "garden tools items sold 2017", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0441", "group": "sql_orders_items"}
+{"question": "How many reviews gave 5 stars and is paying in 5 installments allowed?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1057", "group": "both_sql_reviews_stars"}
+{"question": "Units sold for electronics during 2017.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0438", "group": "sql_orders_items"}
+{"question": "Do I need photos to return a damaged phone?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0730", "group": "pol_damage_proof"}
+{"question": "How long does it take to get my reufnd on a boleto payment?", "label": "policy", "source": "noisy", "template_id": "pol_refund_time", "id": "r-1193", "group": "pol_refund_time"}
+{"question": "Can I return a used toy?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0683", "group": "pol_used_return"}
+{"question": "Can I return a used laptop?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0693", "group": "pol_used_return"}
+{"question": "Is a used jacket eligible for return?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0686", "group": "pol_used_return"}
+{"question": "refund time for credit card", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0493", "group": "pol_refund_time"}
+{"question": "Units sold for watches and gifts during 2016.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0421", "group": "sql_orders_items"}
+{"question": "avg review score", "label": "sql", "source": "manual", "template_id": null, "id": "r-0012", "group": "r-0012"}
+{"question": "Which category sells the most, and can items from it be returned?", "label": "both", "source": "manual", "template_id": null, "id": "r-0069", "group": "r-0069"}
+{"question": "What proof do I need to claim a damaged laptop?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0734", "group": "pol_damage_proof"}
+{"question": "Units sold for auto during 2017.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0428", "group": "sql_orders_items"}
+{"question": "sports and leisure items sold 2018", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0424", "group": "sql_orders_items"}
+{"question": "returns of opened laptop", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0695", "group": "pol_used_return"}
+{"question": "returns of opened watch", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0680", "group": "pol_used_return"}
+{"question": "Who pays shipping when sending a watch back, and also number of 10-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1048", "group": "both_sql_reviews_stars"}
+{"question": "When will I get my money back if I paid by voucher?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0491", "group": "pol_refund_time"}
+{"question": "How big is the proportion of approved orders in 2017?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0445", "group": "sql_share_status"}
+{"question": "When will I get my money back if I paid by boleto?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0490", "group": "pol_refund_time"}
+{"question": "Units sold for perfuemry during 2018.", "label": "sql", "source": "noisy", "template_id": "sql_orders_items", "id": "r-1264", "group": "sql_orders_items"}
+{"question": "How big is the proportion of delivered orders in 2018?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0449", "group": "sql_share_status"}
+{"question": "What proof do I need to claim a damgaed watch?", "label": "policy", "source": "noisy", "template_id": "pol_damage_proof", "id": "r-1219", "group": "pol_damage_proof"}
+{"question": "health and beauty items sold 2018", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0426", "group": "sql_orders_items"}
+{"question": "refund time for boleto", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0486", "group": "pol_refund_time"}
+{"question": "How big is the proportion of shipped orders in 2018?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0463", "group": "sql_share_status"}
+{"question": "Can I return a used blender?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0694", "group": "pol_used_return"}
+{"question": "number of orders in 2016 plus the rules about refusing a delivery", "label": "both", "source": "manual", "template_id": null, "id": "r-0088", "group": "r-0088"}
+{"question": "number of 3-star reviews and, separately, what are the customer service hours?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1047", "group": "both_sql_reviews_stars"}
+{"question": "Count reviews with a score of 5. Also, what happens if I pay the boleto after 30 days?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1056", "group": "both_sql_reviews_stars"}
+{"question": "How many reviews gave 5 stars and, separately, what can I do if my order has not arrived after 15 days?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1035", "group": "both_sql_reviews_stars"}
+{"question": "How many items were sold in the bed and bath category in 2016?", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0437", "group": "sql_orders_items"}
+{"question": "What percentage of orders in 2017 were unavailable?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0454", "group": "sql_share_status"}
+{"question": "how are unresolved complaints about a wrong item escalated, and also count reviews with a score of 10?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1055", "group": "both_sql_reviews_stars"}
+{"question": "Do I need photos to return a damaged dress?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0745", "group": "pol_damage_proof"}
+{"question": "What is the average review score for health and beauty products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0178", "group": "sql_review_category"}
+{"question": "Units sold for sports and leisure during 2018.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0439", "group": "sql_orders_items"}
+{"question": "Count reviews with a score of 5, and also return window for a blender?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1054", "group": "both_sql_reviews_stars"}
+{"question": "How long does it take to get my refund on a voucher payment. Also, count reviews with a score of 10?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1036", "group": "both_sql_reviews_stars"}
+{"question": "number of 5-star reviews and am I allowed to reject a parcel with a missing item?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1029", "group": "both_sql_reviews_stars"}
+{"question": "How long is a boleto valid for, and also how many reviews gave 3 stars?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1053", "group": "both_sql_reviews_stars"}
+{"question": "reutrns of opened book", "label": "policy", "source": "noisy", "template_id": "pol_used_return", "id": "r-1160", "group": "pol_used_return"}
+{"question": "Units sold for watches and gifts during 2018.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0435", "group": "sql_orders_items"}
+{"question": "number of 3-star reviews and, separately, how long does it take to get my refund on a voucher payment?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1031", "group": "both_sql_reviews_stars"}
+{"question": "avg rating of furniture", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0174", "group": "sql_review_category"}
+{"question": "share of canceled orders 2018", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0465", "group": "sql_share_status"}
+{"question": "Can I return a used jacket?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0691", "group": "pol_used_return"}
+{"question": "What percentage of orders in 2017 were processing?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0452", "group": "sql_share_status"}
+{"question": "number of 10-star reviews and, separately, can I delete my watch order when it is invoiced?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1063", "group": "both_sql_reviews_stars"}
+{"question": "What proof do I need to claim a damaged toy?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0729", "group": "pol_damage_proof"}
+{"question": "What proof do I need to claim a damgaed toy?", "label": "policy", "source": "noisy", "template_id": "pol_damage_proof", "id": "r-1171", "group": "pol_damage_proof"}
+{"question": "evidence required for a broken blender claim", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0732", "group": "pol_damage_proof"}
+{"question": "share of delivered orders 2016", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0457", "group": "sql_share_status"}
+{"question": "share of delivered orders 2018", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0464", "group": "sql_share_status"}
+{"question": "When will I get my money back if I paid by debit card?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0495", "group": "pol_refund_time"}
+{"question": "How many items were sold in the computer accessories category in 2016?", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0430", "group": "sql_orders_items"}
+{"question": "Can I return a used jacket. Also, count reviews with a score of 5?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1050", "group": "both_sql_reviews_stars"}
+{"question": "computer accessories items sold 2018", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0423", "group": "sql_orders_items"}
+{"question": "wrong phone delivered, how do I fix it; additionally, number of 3-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1062", "group": "both_sql_reviews_stars"}
+{"question": "sports and leisure items sold 2017", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0433", "group": "sql_orders_items"}
+{"question": "What percentage of oredrs in 2018 were approved?", "label": "sql", "source": "noisy", "template_id": "sql_share_status", "id": "r-1245", "group": "sql_share_status"}
+{"question": "evidence required for a broken dress claim", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0735", "group": "pol_damage_proof"}
+{"question": "What is the avearge review score for toys products?", "label": "sql", "source": "noisy", "template_id": "sql_review_category", "id": "r-1225", "group": "sql_review_category"}
+{"question": "What percentage of orders in 2017 were shipped?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0444", "group": "sql_share_status"}
+{"question": "Can I return a used book?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0696", "group": "pol_used_return"}
+{"question": "How many items were sold in the health and beauty category in 2016?", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0422", "group": "sql_orders_items"}
+{"question": "How many orders used installments and what are the installment rules?", "label": "both", "source": "manual", "template_id": null, "id": "r-0072", "group": "r-0072"}
+{"question": "What percentage of orders in 2018 were shipped?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0453", "group": "sql_share_status"}
+{"question": "What proof do I need to claim a damaged blender?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0742", "group": "pol_damage_proof"}
+{"question": "share of invoiced orders 2016", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0462", "group": "sql_share_status"}
+{"question": "How are auto products rated on average?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0190", "group": "sql_review_category"}
+{"question": "How many items were sold in the watches and gifts category in 2016?", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0440", "group": "sql_orders_items"}
+{"question": "share of invoiced orders 2018", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0443", "group": "sql_share_status"}
+{"question": "Is a used toy eligible for return?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0681", "group": "pol_used_return"}
+{"question": "Units sold for computer accessories during 2018.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0442", "group": "sql_orders_items"}
+{"question": "avg rating of health and beauty", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0180", "group": "sql_review_category"}
+{"question": "number of 5-star reviews. Also, can a seller cancel an order I already paid for by credit card?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1041", "group": "both_sql_reviews_stars"}
+{"question": "support phone or email and, separately, number of 3-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1037", "group": "both_sql_reviews_stars"}
+{"question": "What proof do I need to claim a damaged phone?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0744", "group": "pol_damage_proof"}
+{"question": "avg rating of garden tools", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0189", "group": "sql_review_category"}
+{"question": "Units sold for bed and bath during 2016.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0434", "group": "sql_orders_items"}
+{"question": "is freight refunded for a returned toy and how many reviews gave 20 stars?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1032", "group": "both_sql_reviews_stars"}
+{"question": "When will I get my money back if I paid by credit card?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0492", "group": "pol_refund_time"}
+{"question": "Can I return a used dress?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0684", "group": "pol_used_return"}
+{"question": "is cancellation possible when the status is approved and number of 3-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1042", "group": "both_sql_reviews_stars"}
+{"question": "evidence required for a broken book claim", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0737", "group": "pol_damage_proof"}
+{"question": "avg rating of computer accessories", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0188", "group": "sql_review_category"}
+{"question": "refund time for voucher", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0488", "group": "pol_refund_time"}
+{"question": "How are electroincs products rated on average?", "label": "sql", "source": "noisy", "template_id": "sql_review_category", "id": "r-1150", "group": "sql_review_category"}
+{"question": "Can I rteurn a used toy?", "label": "policy", "source": "noisy", "template_id": "pol_used_return", "id": "r-1238", "group": "pol_used_return"}
+{"question": "number of 3-star reviews and, separately, what proof do I need to claim a damaged blender?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1038", "group": "both_sql_reviews_stars"}
+{"question": "How big is the proportion of unavailable orders in 2016?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0459", "group": "sql_share_status"}
+{"question": "avg rating of housewares", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0181", "group": "sql_review_category"}
+{"question": "How long does it take to get my refund on a debit card payment?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0494", "group": "pol_refund_time"}
+{"question": "Do I need photos to return a damaged laptop?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0736", "group": "pol_damage_proof"}
+{"question": "What percentage of orders in 2018 were unavailable?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0446", "group": "sql_share_status"}
+{"question": "returns of opened phone", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0687", "group": "pol_used_return"}
+{"question": "Units sold for sports and leisure during 2016.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0425", "group": "sql_orders_items"}
+{"question": "share of unavailable orders 2018", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0456", "group": "sql_share_status"}
+{"question": "What proof do I need to claim a damaged watch?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0740", "group": "pol_damage_proof"}
+{"question": "Count reviews with a score of 10; additionally, does canceling at shipped cost money?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1066", "group": "both_sql_reviews_stars"}
+{"question": "number of 3-star reveiws and, separately, how do I file a complaint about a late delivery?", "label": "both", "source": "noisy", "template_id": "both_sql_reviews_stars", "id": "r-1268", "group": "both_sql_reviews_stars"}
+{"question": "How big is the proportion of canceled orders in 2017?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0461", "group": "sql_share_status"}
+{"question": "What proof do I need to claim a damaged pair of shoes?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0739", "group": "pol_damage_proof"}
+{"question": "avg rating of sports and leisure", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0182", "group": "sql_review_category"}
+{"question": "Count reviews with a score of 3; additionally, return window for a watch?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1051", "group": "both_sql_reviews_stars"}
+{"question": "Do I need photos to rteurn a damaged pair of shoes?", "label": "policy", "source": "noisy", "template_id": "pol_damage_proof", "id": "r-1234", "group": "pol_damage_proof"}
+{"question": "What is the average review score for electronics products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0177", "group": "sql_review_category"}
+{"question": "Do I need photos to return a damaged book?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0747", "group": "pol_damage_proof"}
+{"question": "evidence required for a broken toy claim", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0746", "group": "pol_damage_proof"}
+{"question": "refund time for debit card", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0487", "group": "pol_refund_time"}
+{"question": "share of invoiced orders 2017", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0450", "group": "sql_share_status"}
+{"question": "my pair of shoes is broken, what are my options. Also, count reviews with a score of 20?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1033", "group": "both_sql_reviews_stars"}
+{"question": "How many reviews gave 3 stars; additionally, what if supprot does not solve my problem about a wrong item?", "label": "both", "source": "noisy", "template_id": "both_sql_reviews_stars", "id": "r-1259", "group": "both_sql_reviews_stars"}
+{"question": "Units sold for furniture during 2016.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0419", "group": "sql_orders_items"}
+{"question": "What happens if the seller cancels my watch order. Also, number of 10-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1064", "group": "both_sql_reviews_stars"}
+{"question": "How big is the proportion of processing orders in 2017?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0448", "group": "sql_share_status"}
+{"question": "What percentage of orders in 2016 were delivered?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0460", "group": "sql_share_status"}
+{"question": "How many orders were delivered in 2017 and can I return them within 7 days?", "label": "both", "source": "manual", "template_id": null, "id": "r-0064", "group": "r-0064"}
+{"question": "number of 3-star reviews and, separately, how do I file a complaint about a late delivery?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1059", "group": "both_sql_reviews_stars"}
+{"question": "Am I able to cancel once my order is invoiced. Also, number of 5-star reviews?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1043", "group": "both_sql_reviews_stars"}
+{"question": "How are electronics products rated on average?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0179", "group": "sql_review_category"}
+{"question": "What is the average review score for watches and gifts products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0191", "group": "sql_review_category"}
+{"question": "How long does it take to get my refund on a voucher payment?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0489", "group": "pol_refund_time"}
+{"question": "What is the average review score for bed and bath products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0176", "group": "sql_review_category"}
+{"question": "perfumery items sold 2017", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0432", "group": "sql_orders_items"}
+{"question": "What is the average review score for toys products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0175", "group": "sql_review_category"}
+{"question": "What is the average review score for sports and leisure products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0187", "group": "sql_review_category"}
+{"question": "Can I return a used jacket. Also, count reveiws with a score of 5?", "label": "both", "source": "noisy", "template_id": "both_sql_reviews_stars", "id": "r-1246", "group": "both_sql_reviews_stars"}
+{"question": "How big is the proportion of unavailable orders in 2017?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0451", "group": "sql_share_status"}
+{"question": "returns of opened jacket", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0688", "group": "pol_used_return"}
+{"question": "Units sold for perfumery during 2018.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0431", "group": "sql_orders_items"}
+{"question": "Units sold for garden tools during 2018.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0427", "group": "sql_orders_items"}
+{"question": "How many reviews gave 20 stars, and also evidence required for a broken pair of shoes claim?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1068", "group": "both_sql_reviews_stars"}
+{"question": "What percentage of orders in 2018 were approved?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0458", "group": "sql_share_status"}
+{"question": "avg rating of auto", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0186", "group": "sql_review_category"}
+{"question": "returns of opened book", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0682", "group": "pol_used_return"}
+{"question": "Do I need photos to return a damaged pair of shoes?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0731", "group": "pol_damage_proof"}
+{"question": "How long does it take to get my refund on a boleto payment?", "label": "policy", "source": "template", "template_id": "pol_refund_time", "id": "r-0496", "group": "pol_refund_time"}
+{"question": "returns of opened blender", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0690", "group": "pol_used_return"}
+{"question": "Total refunds-eligible orders delivered in the last 7 days and the rules for refunds", "label": "both", "source": "manual", "template_id": null, "id": "r-0082", "group": "r-0082"}
+{"question": "number of 10-star reviews and if I return a watch, how is a debit card payment refunded?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1044", "group": "both_sql_reviews_stars"}
+{"question": "watches and gifts items sold 2017", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0420", "group": "sql_orders_items"}
+{"question": "What percentage of orders in 2017 were invoiced?", "label": "sql", "source": "template", "template_id": "sql_share_status", "id": "r-0447", "group": "sql_share_status"}
+{"question": "Units sold for sports and leisure during 2017.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0418", "group": "sql_orders_items"}
+{"question": "Do I need photos to return a damaged watch?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0748", "group": "pol_damage_proof"}
+{"question": "number of 5-star reviews, and also am I able to cancel once my order is delivered?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1040", "group": "both_sql_reviews_stars"}
+{"question": "What is the average review score, and how do I file a complaint about a bad product?", "label": "both", "source": "manual", "template_id": null, "id": "r-0071", "group": "r-0071"}
+{"question": "How many reviews gave 20 stars; additionally, can I send back a book after 30 days?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1067", "group": "both_sql_reviews_stars"}
+{"question": "rteurns of opened toy", "label": "policy", "source": "noisy", "template_id": "pol_used_return", "id": "r-1220", "group": "pol_used_return"}
+{"question": "How many orders are still processing and can I cancel a processing order?", "label": "both", "source": "manual", "template_id": null, "id": "r-0078", "group": "r-0078"}
+{"question": "Count reviews with a score of 10 and is there a fee to cancel an order when it is shipped?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1046", "group": "both_sql_reviews_stars"}
+{"question": "number of 3-star reviews. Also, what does cancelling a shipped order cost me?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1039", "group": "both_sql_reviews_stars"}
+{"question": "What is the average review score for perfumery products?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0173", "group": "sql_review_category"}
+{"question": "Do I need photos to return a damaged toy?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0741", "group": "pol_damage_proof"}
+{"question": "What happens if my blender arrives defective. Also, how many reviews gave 3 stars?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1060", "group": "both_sql_reviews_stars"}
+{"question": "How are housewares products rated on average?", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0183", "group": "sql_review_category"}
+{"question": "What proof do I need to claim a damaged jacket?", "label": "policy", "source": "template", "template_id": "pol_damage_proof", "id": "r-0738", "group": "pol_damage_proof"}
+{"question": "Units sold for garden tools during 2017.", "label": "sql", "source": "template", "template_id": "sql_orders_items", "id": "r-0429", "group": "sql_orders_items"}
+{"question": "avg rating of bed and bath", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0184", "group": "sql_review_category"}
+{"question": "decline a delivery with a rude seller and count reviews with a score of 20?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1052", "group": "both_sql_reviews_stars"}
+{"question": "Is paying in 10 installments allowed. Also, how many reviews gave 10 stars?", "label": "both", "source": "template", "template_id": "both_sql_reviews_stars", "id": "r-1058", "group": "both_sql_reviews_stars"}
+{"question": "avg rating of watches and gifts", "label": "sql", "source": "template", "template_id": "sql_review_category", "id": "r-0185", "group": "sql_review_category"}
+{"question": "Can I return a used phone?", "label": "policy", "source": "template", "template_id": "pol_used_return", "id": "r-0692", "group": "pol_used_return"}
+{"question": "How many orders were paid in installments, and can installments be refunded?", "label": "both", "source": "manual", "template_id": null, "id": "r-0087", "group": "r-0087"}

@@ -18,7 +18,7 @@ from assistant.orchestration.graph import RECURSION_LIMIT, build_graph
 from assistant.orchestration.models import AssistantResult, SQLTrace
 from assistant.orchestration.nodes import MAX_REPAIRS, PREVIEW_ROWS, SERVICE_ERROR_MESSAGE, Nodes
 from assistant.routing.base import Router
-from assistant.routing.rule_router import RuleBasedRouter
+from assistant.routing.factory import create_router
 from assistant.text2sql.generator import SQLGenerator, build_schema_text
 
 logger = logging.getLogger(__name__)
@@ -130,7 +130,7 @@ def create_assistant(config: dict[str, Any] | None = None) -> tuple[Assistant, M
     config = load_config() if config is None else config
     client = MCPToolClient().start()
     try:
-        router = RuleBasedRouter(default_route=(config.get("router") or {}).get("default_route", "both"))
+        router = create_router(config)
         return Assistant(router, create_llm_client(config), client), client
     except Exception:
         client.close()
