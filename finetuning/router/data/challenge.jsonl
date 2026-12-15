@@ -1,0 +1,72 @@
+{"id": "c-001", "question": "I'd like to know the count of orders that ended up delivered during 2018.", "label": "sql", "source": "challenge", "template_id": null, "group": "c-001"}
+{"id": "c-002", "question": "Could you tell me which product category earns us the most money?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-002"}
+{"id": "c-003", "question": "what was our busiest month in 2017 in terms of orders", "label": "sql", "source": "challenge", "template_id": null, "group": "c-003"}
+{"id": "c-004", "question": "Give me the mean number of days it takes between purchase and delivery", "label": "sql", "source": "challenge", "template_id": null, "group": "c-004"}
+{"id": "c-005", "question": "List every state together with its number of customers, biggest first", "label": "sql", "source": "challenge", "template_id": null, "group": "c-005"}
+{"id": "c-006", "question": "How many unique buyers do we have?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-006"}
+{"id": "c-007", "question": "What's the median payment per order?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-007"}
+{"id": "c-008", "question": "Pls show total sales for sao paulo sellers", "label": "sql", "source": "challenge", "template_id": null, "group": "c-008"}
+{"id": "c-009", "question": "Which 5 products appear in the most orders?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-009"}
+{"id": "c-010", "question": "How big is the share of orders reviewed with 1 star?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-010"}
+{"id": "c-011", "question": "number of orders with freight higher than 50", "label": "sql", "source": "challenge", "template_id": null, "group": "c-011"}
+{"id": "c-012", "question": "Out of all the orders, how many ended up as canceled?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-012"}
+{"id": "c-013", "question": "Compare the number of orders between 2017 and 2018", "label": "sql", "source": "challenge", "template_id": null, "group": "c-013"}
+{"id": "c-014", "question": "Which payment method do customers use the most?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-014"}
+{"id": "c-015", "question": "What's the highest priced item ever sold?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-015"}
+{"id": "c-016", "question": "how many sellers sell furniture", "label": "sql", "source": "challenge", "template_id": null, "group": "c-016"}
+{"id": "c-017", "question": "Count the reviews written in 2018", "label": "sql", "source": "challenge", "template_id": null, "group": "c-017"}
+{"id": "c-018", "question": "On average, how many items does an order contain?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-018"}
+{"id": "c-019", "question": "Which city has the most sellers", "label": "sql", "source": "challenge", "template_id": null, "group": "c-019"}
+{"id": "c-020", "question": "What was the total amount paid by credit card?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-020"}
+{"id": "c-021", "question": "How many orders have no review at all?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-021"}
+{"id": "c-022", "question": "give me the number of orders delivered after their estimated date", "label": "sql", "source": "challenge", "template_id": null, "group": "c-022"}
+{"id": "c-023", "question": "Total value of orders in the toys category", "label": "sql", "source": "challenge", "template_id": null, "group": "c-023"}
+{"id": "c-024", "question": "What fraction of customers are from Minas Gerais?", "label": "sql", "source": "challenge", "template_id": null, "group": "c-024"}
+{"id": "c-025", "question": "If I change my mind about a purchase, am I able to send it back and for how long?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-025"}
+{"id": "c-026", "question": "Someone told me boleto payments expire; is that right and after how many days?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-026"}
+{"id": "c-027", "question": "What are my options when a package is stuck in transit for weeks?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-027"}
+{"id": "c-028", "question": "Would the marketplace pay me back for a product that stopped working in the first week?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-028"}
+{"id": "c-029", "question": "I ordered the wrong size. What do I need to do to exchange it?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-029"}
+{"id": "c-030", "question": "Is customer service available on weekends?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-030"}
+{"id": "c-031", "question": "Will I be charged anything if I back out of an order before it ships?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-031"}
+{"id": "c-032", "question": "The seller ignores my messages. Who can step in?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-032"}
+{"id": "c-033", "question": "After I return something, when will the money show up on my card?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-033"}
+{"id": "c-034", "question": "can you cancel purchases that are already on their way?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-034"}
+{"id": "c-035", "question": "Does the platform refund the delivery charge if the item was faulty?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-035"}
+{"id": "c-036", "question": "How are disputes between buyers and sellers resolved?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-036"}
+{"id": "c-037", "question": "What do I do when the item in the box is different from the listing?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-037"}
+{"id": "c-038", "question": "Is there a limit on how many installments I can choose?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-038"}
+{"id": "c-039", "question": "is it ok to decline the parcel when the courier arrives", "label": "policy", "source": "challenge", "template_id": null, "group": "c-039"}
+{"id": "c-040", "question": "How do I get help with a problem about my order?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-040"}
+{"id": "c-041", "question": "Are there items that can't be returned at all?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-041"}
+{"id": "c-042", "question": "My order is partly shipped; can I still cancel the rest?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-042"}
+{"id": "c-043", "question": "What proof do I need to show for a damaged product claim?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-043"}
+{"id": "c-044", "question": "Do I lose my voucher if I cancel the order?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-044"}
+{"id": "c-045", "question": "Please explain how the return process works from start to finish", "label": "policy", "source": "challenge", "template_id": null, "group": "c-045"}
+{"id": "c-046", "question": "How quickly must a seller ship after I place an order?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-046"}
+{"id": "c-047", "question": "what happens to my payment if the seller cancels", "label": "policy", "source": "challenge", "template_id": null, "group": "c-047"}
+{"id": "c-048", "question": "Can a refund be paid out as store credit instead of cash?", "label": "policy", "source": "challenge", "template_id": null, "group": "c-048"}
+{"id": "c-049", "question": "Tell me how many orders got canceled last year, and whether a customer can cancel once the order has shipped.", "label": "both", "source": "challenge", "template_id": null, "group": "c-049"}
+{"id": "c-050", "question": "I need two things: the number of delivered orders, and the rules for returning something I just received.", "label": "both", "source": "challenge", "template_id": null, "group": "c-050"}
+{"id": "c-051", "question": "How often do late deliveries happen, and what am I entitled to when one does?", "label": "both", "source": "challenge", "template_id": null, "group": "c-051"}
+{"id": "c-052", "question": "Which seller has the most orders, and how would I report a problem with that seller?", "label": "both", "source": "challenge", "template_id": null, "group": "c-052"}
+{"id": "c-053", "question": "what's the total refund-related complaint volume... I mean how many 1-star reviews exist, and how are complaints escalated", "label": "both", "source": "challenge", "template_id": null, "group": "c-053"}
+{"id": "c-054", "question": "Are many orders paid with boleto, and for how long does a boleto remain valid?", "label": "both", "source": "challenge", "template_id": null, "group": "c-054"}
+{"id": "c-055", "question": "Could you check how many orders are in processing and tell me if those can still be cancelled?", "label": "both", "source": "challenge", "template_id": null, "group": "c-055"}
+{"id": "c-056", "question": "Number of customers in Bahia, and how do they reach support?", "label": "both", "source": "challenge", "template_id": null, "group": "c-056"}
+{"id": "c-057", "question": "How many orders arrived late in 2017? Also, is there compensation for late arrival?", "label": "both", "source": "challenge", "template_id": null, "group": "c-057"}
+{"id": "c-058", "question": "What is the typical delivery time, and what should a buyer do when the package is overdue?", "label": "both", "source": "challenge", "template_id": null, "group": "c-058"}
+{"id": "c-059", "question": "Count the canceled orders, then tell me whether cancelling costs anything.", "label": "both", "source": "challenge", "template_id": null, "group": "c-059"}
+{"id": "c-060", "question": "Give me the installment usage statistics and the policy on installment refunds.", "label": "both", "source": "challenge", "template_id": null, "group": "c-060"}
+{"id": "c-061", "question": "How many orders did sellers cancel and what happens to the buyer's payment then?", "label": "both", "source": "challenge", "template_id": null, "group": "c-061"}
+{"id": "c-062", "question": "show how many items were returned-eligible delivered in 2018 and the days allowed to return", "label": "both", "source": "challenge", "template_id": null, "group": "c-062"}
+{"id": "c-063", "question": "How many orders used vouchers, and are voucher payments refundable?", "label": "both", "source": "challenge", "template_id": null, "group": "c-063"}
+{"id": "c-064", "question": "What's the average freight price, and who bears the cost when I return an item?", "label": "both", "source": "challenge", "template_id": null, "group": "c-064"}
+{"id": "c-065", "question": "Quantity of shipped orders right now plus the rule on refusing a delivery", "label": "both", "source": "challenge", "template_id": null, "group": "c-065"}
+{"id": "c-066", "question": "Among delivered orders, how many got a bad review, and how do I dispute a defective item?", "label": "both", "source": "challenge", "template_id": null, "group": "c-066"}
+{"id": "c-067", "question": "I'd like the total number of sellers and the policy for seller-initiated cancellations.", "label": "both", "source": "challenge", "template_id": null, "group": "c-067"}
+{"id": "c-068", "question": "How many orders were approved but not yet shipped, and can a customer cancel them?", "label": "both", "source": "challenge", "template_id": null, "group": "c-068"}
+{"id": "c-069", "question": "What percentage of orders are canceled, and how long do refunds take after a cancellation?", "label": "both", "source": "challenge", "template_id": null, "group": "c-069"}
+{"id": "c-070", "question": "Tell me the number of credit card orders plus what the policy says about chargebacks", "label": "both", "source": "challenge", "template_id": null, "group": "c-070"}
+{"id": "c-071", "question": "Total orders from Rio de Janeiro; moreover, what are the support hours?", "label": "both", "source": "challenge", "template_id": null, "group": "c-071"}
+{"id": "c-072", "question": "How many defective-product complaints do reviews suggest, and what's the process for reporting one?", "label": "both", "source": "challenge", "template_id": null, "group": "c-072"}

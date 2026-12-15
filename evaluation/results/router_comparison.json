@@ -1,0 +1,1278 @@
+{
+  "R0 rule-based": {
+    "latency_ms": 0.23,
+    "test": {
+      "accuracy_mean": 0.5164835164835165,
+      "macro_f1_mean": 0.5384649859943978,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.5164835164835165,
+          "macro_f1": 0.5384649859943978,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 33,
+              "policy": 0,
+              "both": 40
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 28,
+              "both": 29
+            },
+            "both": {
+              "sql": 19,
+              "policy": 0,
+              "both": 33
+            }
+          },
+          "errors": [
+            [
+              "evidence required for a broken watch claim",
+              "policy",
+              "both"
+            ],
+            [
+              "What is the avergae review score for health and beauty products?",
+              "sql",
+              "both"
+            ],
+            [
+              "returns of opened dress; additionally, count reviews with a score of 20?",
+              "both",
+              "sql"
+            ],
+            [
+              "evidence required for a broken laptop claim",
+              "policy",
+              "both"
+            ],
+            [
+              "returns of opened toy",
+              "policy",
+              "both"
+            ],
+            [
+              "garden tools items sold 2017",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for electronics during 2017.",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for watches and gifts during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "avg review score",
+              "sql",
+              "both"
+            ],
+            [
+              "Which category sells the most, and can items from it be returned?",
+              "both",
+              "sql"
+            ],
+            [
+              "What proof do I need to claim a damaged laptop?",
+              "policy",
+              "both"
+            ],
+            [
+              "Units sold for auto during 2017.",
+              "sql",
+              "both"
+            ],
+            [
+              "sports and leisure items sold 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "returns of opened laptop",
+              "policy",
+              "both"
+            ],
+            [
+              "returns of opened watch",
+              "policy",
+              "both"
+            ],
+            [
+              "When will I get my money back if I paid by voucher?",
+              "policy",
+              "both"
+            ],
+            [
+              "When will I get my money back if I paid by boleto?",
+              "policy",
+              "both"
+            ],
+            [
+              "Units sold for perfuemry during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "What proof do I need to claim a damgaed watch?",
+              "policy",
+              "both"
+            ],
+            [
+              "health and beauty items sold 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "number of 3-star reviews and, separately, what are the customer service hours?",
+              "both",
+              "sql"
+            ],
+            [
+              "how are unresolved complaints about a wrong item escalated, and also count reviews with a score of 10?",
+              "both",
+              "sql"
+            ],
+            [
+              "Units sold for sports and leisure during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "How long is a boleto valid for, and also how many reviews gave 3 stars?",
+              "both",
+              "sql"
+            ],
+            [
+              "reutrns of opened book",
+              "policy",
+              "both"
+            ],
+            [
+              "Units sold for watches and gifts during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "avg rating of furniture",
+              "sql",
+              "both"
+            ],
+            [
+              "share of canceled orders 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "What proof do I need to claim a damaged toy?",
+              "policy",
+              "both"
+            ],
+            [
+              "What proof do I need to claim a damgaed toy?",
+              "policy",
+              "both"
+            ],
+            [
+              "evidence required for a broken blender claim",
+              "policy",
+              "both"
+            ],
+            [
+              "share of delivered orders 2016",
+              "sql",
+              "both"
+            ],
+            [
+              "share of delivered orders 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "When will I get my money back if I paid by debit card?",
+              "policy",
+              "both"
+            ],
+            [
+              "computer accessories items sold 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "wrong phone delivered, how do I fix it; additionally, number of 3-star reviews?",
+              "both",
+              "sql"
+            ],
+            [
+              "sports and leisure items sold 2017",
+              "sql",
+              "both"
+            ],
+            [
+              "evidence required for a broken dress claim",
+              "policy",
+              "both"
+            ],
+            [
+              "What is the avearge review score for toys products?",
+              "sql",
+              "both"
+            ],
+            [
+              "What proof do I need to claim a damaged blender?",
+              "policy",
+              "both"
+            ],
+            [
+              "share of invoiced orders 2016",
+              "sql",
+              "both"
+            ],
+            [
+              "share of invoiced orders 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for computer accessories during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "avg rating of health and beauty",
+              "sql",
+              "both"
+            ],
+            [
+              "What proof do I need to claim a damaged phone?",
+              "policy",
+              "both"
+            ],
+            [
+              "avg rating of garden tools",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for bed and bath during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "is freight refunded for a returned toy and how many reviews gave 20 stars?",
+              "both",
+              "sql"
+            ],
+            [
+              "When will I get my money back if I paid by credit card?",
+              "policy",
+              "both"
+            ],
+            [
+              "is cancellation possible when the status is approved and number of 3-star reviews?",
+              "both",
+              "sql"
+            ],
+            [
+              "evidence required for a broken book claim",
+              "policy",
+              "both"
+            ],
+            [
+              "avg rating of computer accessories",
+              "sql",
+              "both"
+            ],
+            [
+              "number of 3-star reviews and, separately, what proof do I need to claim a damaged blender?",
+              "both",
+              "sql"
+            ],
+            [
+              "avg rating of housewares",
+              "sql",
+              "both"
+            ],
+            [
+              "returns of opened phone",
+              "policy",
+              "both"
+            ],
+            [
+              "Units sold for sports and leisure during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "share of unavailable orders 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "What proof do I need to claim a damaged watch?",
+              "policy",
+              "both"
+            ],
+            [
+              "Count reviews with a score of 10; additionally, does canceling at shipped cost money?",
+              "both",
+              "sql"
+            ],
+            [
+              "What proof do I need to claim a damaged pair of shoes?",
+              "policy",
+              "both"
+            ],
+            [
+              "avg rating of sports and leisure",
+              "sql",
+              "both"
+            ],
+            [
+              "Do I need photos to rteurn a damaged pair of shoes?",
+              "policy",
+              "both"
+            ],
+            [
+              "evidence required for a broken toy claim",
+              "policy",
+              "both"
+            ],
+            [
+              "share of invoiced orders 2017",
+              "sql",
+              "both"
+            ],
+            [
+              "my pair of shoes is broken, what are my options. Also, count reviews with a score of 20?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many reviews gave 3 stars; additionally, what if supprot does not solve my problem about a wrong item?",
+              "both",
+              "sql"
+            ],
+            [
+              "Units sold for furniture during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "Am I able to cancel once my order is invoiced. Also, number of 5-star reviews?",
+              "both",
+              "sql"
+            ],
+            [
+              "perfumery items sold 2017",
+              "sql",
+              "both"
+            ],
+            [
+              "returns of opened jacket",
+              "policy",
+              "both"
+            ],
+            [
+              "Units sold for perfumery during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for garden tools during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "How many reviews gave 20 stars, and also evidence required for a broken pair of shoes claim?",
+              "both",
+              "sql"
+            ],
+            [
+              "avg rating of auto",
+              "sql",
+              "both"
+            ],
+            [
+              "returns of opened book",
+              "policy",
+              "both"
+            ],
+            [
+              "returns of opened blender",
+              "policy",
+              "both"
+            ],
+            [
+              "watches and gifts items sold 2017",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for sports and leisure during 2017.",
+              "sql",
+              "both"
+            ],
+            [
+              "number of 5-star reviews, and also am I able to cancel once my order is delivered?",
+              "both",
+              "sql"
+            ],
+            [
+              "rteurns of opened toy",
+              "policy",
+              "both"
+            ],
+            [
+              "Count reviews with a score of 10 and is there a fee to cancel an order when it is shipped?",
+              "both",
+              "sql"
+            ],
+            [
+              "number of 3-star reviews. Also, what does cancelling a shipped order cost me?",
+              "both",
+              "sql"
+            ],
+            [
+              "What proof do I need to claim a damaged jacket?",
+              "policy",
+              "both"
+            ],
+            [
+              "Units sold for garden tools during 2017.",
+              "sql",
+              "both"
+            ],
+            [
+              "avg rating of bed and bath",
+              "sql",
+              "both"
+            ],
+            [
+              "decline a delivery with a rude seller and count reviews with a score of 20?",
+              "both",
+              "sql"
+            ],
+            [
+              "avg rating of watches and gifts",
+              "sql",
+              "both"
+            ],
+            [
+              "How many orders were paid in installments, and can installments be refunded?",
+              "both",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    },
+    "challenge": {
+      "accuracy_mean": 0.5694444444444444,
+      "macro_f1_mean": 0.5545846986009257,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.5694444444444444,
+          "macro_f1": 0.5545846986009257,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 20,
+              "policy": 0,
+              "both": 4
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 7,
+              "both": 16
+            },
+            "both": {
+              "sql": 7,
+              "policy": 3,
+              "both": 14
+            }
+          },
+          "errors": [
+            [
+              "what was our busiest month in 2017 in terms of orders",
+              "sql",
+              "both"
+            ],
+            [
+              "What's the median payment per order?",
+              "sql",
+              "both"
+            ],
+            [
+              "How big is the share of orders reviewed with 1 star?",
+              "sql",
+              "both"
+            ],
+            [
+              "What fraction of customers are from Minas Gerais?",
+              "sql",
+              "both"
+            ],
+            [
+              "If I change my mind about a purchase, am I able to send it back and for how long?",
+              "policy",
+              "both"
+            ],
+            [
+              "What are my options when a package is stuck in transit for weeks?",
+              "policy",
+              "both"
+            ],
+            [
+              "Would the marketplace pay me back for a product that stopped working in the first week?",
+              "policy",
+              "both"
+            ],
+            [
+              "I ordered the wrong size. What do I need to do to exchange it?",
+              "policy",
+              "both"
+            ],
+            [
+              "Is customer service available on weekends?",
+              "policy",
+              "both"
+            ],
+            [
+              "Will I be charged anything if I back out of an order before it ships?",
+              "policy",
+              "both"
+            ],
+            [
+              "The seller ignores my messages. Who can step in?",
+              "policy",
+              "both"
+            ],
+            [
+              "How are disputes between buyers and sellers resolved?",
+              "policy",
+              "both"
+            ],
+            [
+              "What do I do when the item in the box is different from the listing?",
+              "policy",
+              "both"
+            ],
+            [
+              "Is there a limit on how many installments I can choose?",
+              "policy",
+              "sql"
+            ],
+            [
+              "is it ok to decline the parcel when the courier arrives",
+              "policy",
+              "both"
+            ],
+            [
+              "How do I get help with a problem about my order?",
+              "policy",
+              "both"
+            ],
+            [
+              "Are there items that can't be returned at all?",
+              "policy",
+              "both"
+            ],
+            [
+              "What proof do I need to show for a damaged product claim?",
+              "policy",
+              "both"
+            ],
+            [
+              "Do I lose my voucher if I cancel the order?",
+              "policy",
+              "both"
+            ],
+            [
+              "How quickly must a seller ship after I place an order?",
+              "policy",
+              "both"
+            ],
+            [
+              "what happens to my payment if the seller cancels",
+              "policy",
+              "both"
+            ],
+            [
+              "Which seller has the most orders, and how would I report a problem with that seller?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many orders arrived late in 2017? Also, is there compensation for late arrival?",
+              "both",
+              "sql"
+            ],
+            [
+              "What is the typical delivery time, and what should a buyer do when the package is overdue?",
+              "both",
+              "policy"
+            ],
+            [
+              "Count the canceled orders, then tell me whether cancelling costs anything.",
+              "both",
+              "sql"
+            ],
+            [
+              "Give me the installment usage statistics and the policy on installment refunds.",
+              "both",
+              "policy"
+            ],
+            [
+              "How many orders did sellers cancel and what happens to the buyer's payment then?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many orders used vouchers, and are voucher payments refundable?",
+              "both",
+              "sql"
+            ],
+            [
+              "Quantity of shipped orders right now plus the rule on refusing a delivery",
+              "both",
+              "policy"
+            ],
+            [
+              "Among delivered orders, how many got a bad review, and how do I dispute a defective item?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many defective-product complaints do reviews suggest, and what's the process for reporting one?",
+              "both",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    },
+    "quick44": {
+      "accuracy_mean": 1.0,
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 15,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 14,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 15
+            }
+          },
+          "errors": []
+        }
+      ]
+    }
+  },
+  "R1 tfidf+lr": {
+    "latency_ms": 4.29,
+    "test": {
+      "accuracy_mean": 0.9285714285714286,
+      "macro_f1_mean": 0.9293416019736097,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.9285714285714286,
+          "macro_f1": 0.9293416019736097,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 62,
+              "policy": 0,
+              "both": 11
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 57,
+              "both": 0
+            },
+            "both": {
+              "sql": 1,
+              "policy": 1,
+              "both": 50
+            }
+          },
+          "errors": [
+            [
+              "Units sold for watches and gifts during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "sports and leisure items sold 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "number of orders in 2016 plus the rules about refusing a delivery",
+              "both",
+              "sql"
+            ],
+            [
+              "How many items were sold in the bed and bath category in 2016?",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for sports and leisure during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "sports and leisure items sold 2017",
+              "sql",
+              "both"
+            ],
+            [
+              "How many items were sold in the watches and gifts category in 2016?",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for bed and bath during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for sports and leisure during 2016.",
+              "sql",
+              "both"
+            ],
+            [
+              "What percentage of orders in 2016 were delivered?",
+              "sql",
+              "both"
+            ],
+            [
+              "What percentage of orders in 2018 were approved?",
+              "sql",
+              "both"
+            ],
+            [
+              "Units sold for sports and leisure during 2017.",
+              "sql",
+              "both"
+            ],
+            [
+              "What is the average review score, and how do I file a complaint about a bad product?",
+              "both",
+              "policy"
+            ]
+          ]
+        }
+      ]
+    },
+    "challenge": {
+      "accuracy_mean": 0.8611111111111112,
+      "macro_f1_mean": 0.8632199546485261,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.8611111111111112,
+          "macro_f1": 0.8632199546485261,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 21,
+              "policy": 0,
+              "both": 3
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 21,
+              "both": 2
+            },
+            "both": {
+              "sql": 4,
+              "policy": 0,
+              "both": 20
+            }
+          },
+          "errors": [
+            [
+              "Give me the mean number of days it takes between purchase and delivery",
+              "sql",
+              "both"
+            ],
+            [
+              "How big is the share of orders reviewed with 1 star?",
+              "sql",
+              "both"
+            ],
+            [
+              "Compare the number of orders between 2017 and 2018",
+              "sql",
+              "both"
+            ],
+            [
+              "Someone told me boleto payments expire; is that right and after how many days?",
+              "policy",
+              "both"
+            ],
+            [
+              "How are disputes between buyers and sellers resolved?",
+              "policy",
+              "both"
+            ],
+            [
+              "Is there a limit on how many installments I can choose?",
+              "policy",
+              "sql"
+            ],
+            [
+              "Count the canceled orders, then tell me whether cancelling costs anything.",
+              "both",
+              "sql"
+            ],
+            [
+              "What's the average freight price, and who bears the cost when I return an item?",
+              "both",
+              "sql"
+            ],
+            [
+              "Quantity of shipped orders right now plus the rule on refusing a delivery",
+              "both",
+              "sql"
+            ],
+            [
+              "Total orders from Rio de Janeiro; moreover, what are the support hours?",
+              "both",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    },
+    "quick44": {
+      "accuracy_mean": 0.9318181818181818,
+      "macro_f1_mean": 0.9335417668751003,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.9318181818181818,
+          "macro_f1": 0.9335417668751003,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 15,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 13,
+              "both": 0
+            },
+            "both": {
+              "sql": 2,
+              "policy": 0,
+              "both": 13
+            }
+          },
+          "errors": [
+            [
+              "What is the estimated delivery time?",
+              "policy",
+              "sql"
+            ],
+            [
+              "What was the average review score in 2017, and can customers return an opened product?",
+              "both",
+              "sql"
+            ],
+            [
+              "Which product category had the highest average review score, and who pays return shipping for a change of mind?",
+              "both",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "R2 distilbert": {
+    "latency_ms": 67.85,
+    "test": {
+      "accuracy_mean": 0.9871794871794872,
+      "macro_f1_mean": 0.9877457000404886,
+      "macro_f1_std": 0.00995164230243073,
+      "runs": [
+        {
+          "seed": "1",
+          "accuracy": 0.9945054945054945,
+          "macro_f1": 0.9947825737964803,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 73,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 56,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 52
+            }
+          },
+          "errors": [
+            [
+              "rteurns of opened toy",
+              "policy",
+              "sql"
+            ]
+          ]
+        },
+        {
+          "seed": "2",
+          "accuracy": 0.9725274725274725,
+          "macro_f1": 0.9736719525285052,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 73,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 5,
+              "policy": 52,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 52
+            }
+          },
+          "errors": [
+            [
+              "returns of opened toy",
+              "policy",
+              "sql"
+            ],
+            [
+              "reutrns of opened book",
+              "policy",
+              "sql"
+            ],
+            [
+              "returns of opened book",
+              "policy",
+              "sql"
+            ],
+            [
+              "returns of opened blender",
+              "policy",
+              "sql"
+            ],
+            [
+              "rteurns of opened toy",
+              "policy",
+              "sql"
+            ]
+          ]
+        },
+        {
+          "seed": "3",
+          "accuracy": 0.9945054945054945,
+          "macro_f1": 0.9947825737964803,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 73,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 56,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 52
+            }
+          },
+          "errors": [
+            [
+              "rteurns of opened toy",
+              "policy",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    },
+    "challenge": {
+      "accuracy_mean": 0.9444444444444444,
+      "macro_f1_mean": 0.9445315809538946,
+      "macro_f1_std": 0.011394689433194908,
+      "runs": [
+        {
+          "seed": "1",
+          "accuracy": 0.9305555555555556,
+          "macro_f1": 0.930702947845805,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 21,
+              "policy": 1,
+              "both": 2
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 23,
+              "both": 1
+            },
+            "both": {
+              "sql": 0,
+              "policy": 1,
+              "both": 23
+            }
+          },
+          "errors": [
+            [
+              "I'd like to know the count of orders that ended up delivered during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "Could you tell me which product category earns us the most money?",
+              "sql",
+              "policy"
+            ],
+            [
+              "Give me the mean number of days it takes between purchase and delivery",
+              "sql",
+              "both"
+            ],
+            [
+              "Someone told me boleto payments expire; is that right and after how many days?",
+              "policy",
+              "both"
+            ],
+            [
+              "Count the canceled orders, then tell me whether cancelling costs anything.",
+              "both",
+              "policy"
+            ]
+          ]
+        },
+        {
+          "seed": "2",
+          "accuracy": 0.9444444444444444,
+          "macro_f1": 0.9442810457516341,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 21,
+              "policy": 1,
+              "both": 2
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 23,
+              "both": 1
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 24
+            }
+          },
+          "errors": [
+            [
+              "I'd like to know the count of orders that ended up delivered during 2018.",
+              "sql",
+              "both"
+            ],
+            [
+              "Could you tell me which product category earns us the most money?",
+              "sql",
+              "policy"
+            ],
+            [
+              "Give me the mean number of days it takes between purchase and delivery",
+              "sql",
+              "both"
+            ],
+            [
+              "Someone told me boleto payments expire; is that right and after how many days?",
+              "policy",
+              "both"
+            ]
+          ]
+        },
+        {
+          "seed": "3",
+          "accuracy": 0.9583333333333334,
+          "macro_f1": 0.9586107492642447,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 23,
+              "policy": 1,
+              "both": 0
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 23,
+              "both": 1
+            },
+            "both": {
+              "sql": 0,
+              "policy": 1,
+              "both": 23
+            }
+          },
+          "errors": [
+            [
+              "Could you tell me which product category earns us the most money?",
+              "sql",
+              "policy"
+            ],
+            [
+              "Someone told me boleto payments expire; is that right and after how many days?",
+              "policy",
+              "both"
+            ],
+            [
+              "Count the canceled orders, then tell me whether cancelling costs anything.",
+              "both",
+              "policy"
+            ]
+          ]
+        }
+      ]
+    },
+    "quick44": {
+      "accuracy_mean": 0.9621212121212122,
+      "macro_f1_mean": 0.961604473976245,
+      "macro_f1_std": 0.010816729455575026,
+      "runs": [
+        {
+          "seed": "1",
+          "accuracy": 0.9772727272727273,
+          "macro_f1": 0.9769016328156113,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 15,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 13,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 15
+            }
+          },
+          "errors": [
+            [
+              "What is the estimated delivery time?",
+              "policy",
+              "sql"
+            ]
+          ]
+        },
+        {
+          "seed": "2",
+          "accuracy": 0.9545454545454546,
+          "macro_f1": 0.95394353514487,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 13,
+              "policy": 1,
+              "both": 1
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 14,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 15
+            }
+          },
+          "errors": [
+            [
+              "Can I see the count of orders by status?",
+              "sql",
+              "policy"
+            ],
+            [
+              "What is the average number of days between purchase and delivery for delivered orders?",
+              "sql",
+              "both"
+            ]
+          ]
+        },
+        {
+          "seed": "3",
+          "accuracy": 0.9545454545454546,
+          "macro_f1": 0.953968253968254,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 14,
+              "policy": 1,
+              "both": 0
+            },
+            "policy": {
+              "sql": 1,
+              "policy": 13,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 15
+            }
+          },
+          "errors": [
+            [
+              "Can I see the count of orders by status?",
+              "sql",
+              "policy"
+            ],
+            [
+              "What is the estimated delivery time?",
+              "policy",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

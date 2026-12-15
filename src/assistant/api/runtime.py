@@ -11,11 +11,11 @@ from assistant.langchain.model_factory import create_llm_client
 from assistant.langchain.tools import ToolBackend
 from assistant.mcp_client.client import MCPToolClient
 from assistant.orchestration.assistant import Assistant
-from assistant.routing.rule_router import RuleBasedRouter
+from assistant.routing.factory import create_router
 
 logger = logging.getLogger(__name__)
 
-ROUTER_NAMES = {"RuleBasedRouter": "rule_based"}
+ROUTER_NAMES = {"RuleBasedRouter": "rule_based", "ModelRouter": "model"}
 
 
 @dataclass
@@ -52,7 +52,7 @@ def build_runtime(config: dict[str, Any] | None = None) -> Runtime:
         logger.error("LLM is not configured: %s", error)
         errors["llm"] = str(error)
 
-    router = RuleBasedRouter(default_route=(config.get("router") or {}).get("default_route", "both"))
+    router = create_router(config)
     if client is not None and llm is not None:
         try:
             assistant = Assistant(router, llm, client)

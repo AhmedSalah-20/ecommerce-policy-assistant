@@ -1,0 +1,9 @@
+# Router fine-tuning experiment (Phase 13). Use a SEPARATE venv:  python -m venv .venv-ft
+# 1) CUDA build of torch (GTX 1050 / CUDA 12.1 driver); drop --index-url for CPU only:
+#      pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+# 2) then, WITHOUT letting pip replace torch (do not add accelerate):
+#      pip install -r finetuning/requirements-finetune.txt
+transformers==4.46.3
+numpy<2
+scikit-learn==1.10.0
+joblib

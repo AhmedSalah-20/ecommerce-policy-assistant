@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–12 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
+**Progress:** Phases 0–13 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1124,6 +1124,36 @@ The professor requires **either** a small text-to-SQL model **or** a query routi
 | Output | Saved model + tokenizer directory (not committed if large; document how to regenerate or where it is stored) |
 | Tracking | Minimal: a `results.csv` + saved config per run. Optional: TensorBoard or Weights & Biases (free tier) if you want curves for the report |
 
+### 13.6 Results (Phase 13, completed)
+
+**Dataset** (`finetuning/router/data/`, built by `python finetuning/router/build_dataset.py`, seed 13): 1,268 questions = train 885 / val 201 / test 182, plus a separate 72-question challenge set (24 per class). Sources: 90 handwritten seeds (typos, informal wording, hard cases such as "Can I delete my order?"), 22 SQL + 20 policy templates with slot filling and 10 `both` templates that concatenate one SQL and one policy question (either order, 5 connectors), and about 15% noisy copies (lower-casing, dropped punctuation, swapped letters). The split is stratified by label and grouped by `template_id`, so no template appears in two splits; a test asserts no exact duplicate crosses splits and that no challenge question appears in training data. **Caveats:** every question and label was written by the AI assistant, not by a human annotator, and no LLM paraphrasing step was run; the challenge set was written separately from the templates, but by the same author, so it is easier than truly independent user questions. The `both` class is over-represented (about 35% of train).
+
+**Models:** R0 rule-based; R1 word+char TF-IDF with logistic regression (C = 10 chosen on validation macro-F1); R2 `distilbert-base-uncased` fully fine-tuned (lr 3e-5, batch 16, max length 64, up to 5 epochs, best validation epoch kept, 3 seeds). Training ran locally on a GTX 1050 (3 GB): 1-5 minutes per seed. Environment and commands: `finetuning/requirements-finetune.txt`, `train_tfidf_lr.py`, `train_distilbert.py`, `evaluate_all.py` (details of each run in `finetuning/router/results.csv`; full output in `evaluation/results/router_comparison.json`).
+
+| Router | Test acc. | Test macro-F1 | Challenge acc. | Challenge macro-F1 | Quick-44 acc. | Latency/question |
+|---|---|---|---|---|---|---|
+| R0 rule-based | 0.516 | 0.538 | 0.569 | 0.555 | 1.000 (tuned on this set) | 0.2 ms |
+| R1 TF-IDF + LR | 0.929 | 0.929 | 0.861 | 0.863 | 0.932 | 4 ms |
+| R2 DistilBERT (3 seeds) | 0.987 | 0.988 ± 0.010 | 0.944 | 0.945 ± 0.011 | 0.962 | 68 ms (CPU) |
+
+**Findings and error analysis:**
+- R2 beats R1 beats R0 on both unseen sets. R0's 100% on the quick set is not a real accuracy: its rules were tuned on those 44 questions (§11.5) and it reaches only 52-57% on new wording.
+- R1's main mistakes are `sql` questions about "items sold in <category>" predicted as `both` (category and year words resemble policy templates) and `both` questions whose policy half is short. R2 makes about 1 error on test per seed.
+- On the challenge set R2's remaining errors are `both` detection when the question is implicit ("Count the canceled orders, then tell me whether cancelling costs anything") and phrasing far from the templates ("mean number of days between purchase and delivery"); R1 and R2 both confuse "Is there a limit on how many installments..." and boleto-expiry questions with `both`/`sql` because they contain "how many".
+- Downstream effect (live, Gemini): "How do I remove my order?" was routed `both` with confidence 0.00 by R0 (33 s, extra warning); with the trained router it is `policy` at 0.98 and answers in one LLM call. A systematic end-to-end tool-selection comparison belongs to Phase 14.
+- Limits: the test set is small (182) and shares generation patterns with training; the challenge set is 72 questions; treat differences of 1-2 questions as noise.
+
+**Using a trained router in the assistant:** set in `configs/settings.yaml`:
+
+```yaml
+router:
+  type: model                      # default is rule_based
+  model_path: finetuning/router/models/distilbert_seed3   # or finetuning/router/models/tfidf_lr.joblib
+  min_confidence: 0.6              # below this the safe route "both" is used
+```
+
+`routing/factory.py` builds the router; `routing/model_router.py` loads a TF-IDF pipeline (`*.joblib`, needs `scikit-learn`) or a DistilBERT directory (needs `torch` + `transformers`) lazily, so the default install is unchanged. If the model or its packages are missing, the factory logs a warning and falls back to the rule-based router. The DistilBERT folders (about 250 MB each) are not committed; regenerate with `train_distilbert.py --seed N`. `tfidf_lr.joblib` is small and committed. The API `route.router` field reports `model` when a trained router is active. The default stays `rule_based` until you decide to switch.
+
 ### 13.5 Evaluation and comparison
 
 - Metrics: accuracy, per-class and macro precision/recall/F1, confusion matrix (see §18.1).
@@ -1501,17 +1531,17 @@ Work top to bottom; test each item before moving on.
 - [ ] Demo SQL, policy, combined, and unanswerable questions end to end
 
 ### Phase 13 — Fine-tuning experiment
-- [ ] Write labeling guidelines
-- [ ] Write 150–200 seed questions
-- [ ] Build templates and expand
-- [ ] Generate paraphrases and manually review a sample
-- [ ] Deduplicate; split by template group; save `train/val/test`
-- [ ] Create challenge set (never used in training)
-- [ ] Train and evaluate R1 (TF-IDF + LR)
-- [ ] Fine-tune R2 on Colab/Kaggle (3 seeds)
-- [ ] Evaluate R0/R1/R2 on test + challenge
-- [ ] Error analysis
-- [ ] Implement `model_router.py` and config switch; verify assistant runs with it
+- [x] Write labeling guidelines (§11.1)
+- [x] Write seed questions (90 handwritten; fewer than planned, supplemented by templates)
+- [x] Build templates and expand
+- [ ] Generate paraphrases and manually review a sample (not done: no LLM paraphrasing, no human label review)
+- [x] Deduplicate; split by template group; save `train/val/test`
+- [x] Create challenge set (never used in training)
+- [x] Train and evaluate R1 (TF-IDF + LR)
+- [x] Fine-tune R2 (3 seeds, trained locally on a GTX 1050)
+- [x] Evaluate R0/R1/R2 on test + challenge
+- [x] Error analysis (§13.6)
+- [x] Implement `model_router.py` and config switch; verified live with the TF-IDF router (R2 verified through `evaluate_all.py`)
 
 ### Phase 14 — Evaluation
 - [ ] Build `sql_gold.jsonl` (≈40 questions with verified gold SQL)
