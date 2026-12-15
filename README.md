@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (390 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 (demonstration kit) is prepared (§23.1): only the rehearsals, slides and recording remain for the presenter. Known limitations: §27.
+**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (390 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 (demonstration kit) is prepared (§23.1): the slide deck (`docs/ecommerce_policy_assistant_slides.pptx`, 11 slides with speaker notes) is finished; only the two timed rehearsals and the optional backup screen recording remain for the presenter. Known limitations: §27.
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1332,7 +1332,9 @@ ecommerce-policy-assistant/
 │
 ├── docs/
 │   ├── screenshots/               # UI screenshots used in §21.5
-│   └── demo_recorded_responses.json  # Real API responses to the demo questions (backup for §23.1)
+│   ├── demo_recorded_responses.json  # Real API responses to the demo questions (backup for §23.1)
+│   ├── ecommerce_policy_assistant_slides.pptx  # Final presentation, 11 slides with speaker notes
+│   └── build_slides.js            # Script that generates the slide deck (pptxgenjs)
 │
 └── tests/
     ├── test_config.py             # Config loading and environment overrides (Phase 0)
@@ -1415,7 +1417,7 @@ ecommerce-policy-assistant/
 | **14** | Evaluation | Measure everything | Build evaluation datasets; implement 4 eval scripts; run; error analysis; (optional) retrieval upgrade comparison | `evaluation/` + results | MVP (+13 for router comparison) | Tables for router, SQL, retrieval, e2e saved in `evaluation/results/` |
 | **15** | Testing & debugging | Stabilize | Fix top failure categories (prompts, few-shot, thresholds, views if justified); expand tests; manual test pass of the UI; re-run evaluation after fixes | Stable system, regression tests | 14 | Test suite passes; no known crash paths; before/after evaluation shows improvements are measured, not assumed |
 | **16** | Documentation | Final docs | Update this README: actual results, setup instructions, known limitations; ensure folder tree matches reality | Final README | 15 | A new person can set up and run the project from the README alone |
-| **17** | Final demonstration | Present | Prepare demo script (§23), backup screenshots/recording, rehearse | Presentation + demo | 16 | Rehearsed twice; fallback available if the LLM/network fails |
+| **17** | Final demonstration | Present | Prepare demo script (§23), backup screenshots/recording, rehearse | Presentation + demo | 16 | Rehearsed twice; fallback available if the LLM/network fails (slides done; rehearsals pending) |
 
 *(Mapping to the 18 required roadmap topics: 1 setup=0, 2 dataset=1, 3 database=2, 4 policy docs=3, 5 SQL tool=4, 6 policy search=5, 7 schema tool=6, 8 MCP server=7, 9 router=8, 10 LLM integration=9, 11 orchestration=10, 12 API=11, 13 frontend=12, 14 fine-tuning=13, 15 evaluation=14, 16 testing=15, 17 documentation=16, 18 demo=17.)*
 
@@ -1583,8 +1585,9 @@ Work top to bottom; test each item before moving on.
 ### Phase 17 — Final demonstration
 - [x] Write demo script and select questions (§23.1; all questions verified live)
 - [x] Prepare fallback (recorded responses and screenshots; MCP demo works offline; local model option untested, §23.1)
+- [x] Slide deck produced (`docs/ecommerce_policy_assistant_slides.pptx`, 11 slides, speaker notes hold the talking points)
 - [ ] Rehearse twice, with timing (presenter; log in §23.1)
-- [x] Package deliverables (§22): checklist verified in §23.1; zip command provided, slides and recording are the presenter's
+- [x] Package deliverables (§22): checklist verified in §23.1; zip command provided; only the optional screen recording is the presenter's
 
 ---
 
@@ -2089,7 +2092,7 @@ Captions state which router was active, because the router changed during the pr
 | 8 | **Evaluation results** | `evaluation/results/` tables, confusion matrices, error analysis |
 | 9 | **README documentation** | This file updated with: setup instructions, actual results, limitations |
 | 10 | **Requirements file** | `requirements.txt` (+ `finetuning/requirements-finetune.txt` for the training environment) with pinned versions |
-| 11 | **Final demonstration** | Live demo + presentation slides/short report (+ backup recording); script, backup responses and slide outline in §23.1 |
+| 11 | **Final demonstration** | Live demo + presentation slides/short report (+ backup recording); script, backup responses and slide outline in §23.1; slides done (`docs/ecommerce_policy_assistant_slides.pptx`), recording pending |
 | 12 | **Tests** | `tests/` passing; safety tests included |
 
 **Delivery checklist:** repository clean (no secrets, no large data), fresh-clone setup instructions verified, one-command DB build and policy index build, all tests pass, results reproducible from saved seeds/configs.
@@ -2161,7 +2164,7 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 4. *Environment problems:* the database and policy index are prebuilt in `data/processed/` on the demo machine; the fresh-clone procedure is in the Quick start and was verified.
 5. *Last resort:* the six screenshots in §21.5 and the recorded JSON are enough to walk through every step.
 
-**Presentation outline (suggested 10 slides):** 1 problem and goal; 2 architecture diagram (§9.1); 3 data and policy knowledge base; 4 routing and orchestration (LangGraph nodes, bounded repair); 5 safety (read-only layers, refusal guard); 6 live demo (steps 3-7); 7 fine-tuning experiment (table above and one error); 8 evaluation results (SQL, retrieval, end-to-end, with the caveats); 9 limitations and future work (§25, §27); 10 questions. The slides themselves are not in the repository.
+**Presentation outline (suggested 10 slides):** 1 problem and goal; 2 architecture diagram (§9.1); 3 data and policy knowledge base; 4 routing and orchestration (LangGraph nodes, bounded repair); 5 safety (read-only layers, refusal guard); 6 live demo (steps 3-7); 7 fine-tuning experiment (table above and one error); 8 evaluation results (SQL, retrieval, end-to-end, with the caveats); 9 limitations and future work (§25, §27); 10 questions. The slides are in the repository: `docs/ecommerce_policy_assistant_slides.pptx` (11 slides: title, three question types, architecture, data, one question's path, safety, live demo, router experiment, evaluation, limitations, closing; every slide has speaker notes). The numbers on the slides come from the result files in `evaluation/results/` and `finetuning/router/results.csv`. The deck is generated by `docs/build_slides.js` (pptxgenjs; needs `pptxgenjs`, `react-icons`, `react`, `react-dom`, `sharp` installed with npm, which are not project dependencies); editing the .pptx directly in PowerPoint is also fine.
 
 **Rehearsal log (to be filled in by the presenter):** rehearsal 1: ____ min; rehearsal 2: ____ min. Target 10-12 minutes; if over, cut step 2 and the optional questions.
 
@@ -2172,7 +2175,8 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 - [x] All tests pass (390 passed, 7 opt-in live tests skipped; the live tests also passed when run).
 - [x] Results reproducible from saved seeds and configs (dataset seed 13; evaluation scripts resumable; before/after result files kept).
 - [ ] Zip, if the course requires one: `git archive --format=zip -o ecommerce-policy-assistant.zip HEAD` (tracked files only, so no secrets or data).
-- [ ] Slides / short report and the backup screen recording: to be produced by the presenter.
+- [x] Slides: `docs/ecommerce_policy_assistant_slides.pptx` (11 slides with speaker notes).
+- [ ] Backup screen recording (optional) and the two timed rehearsals: to be done by the presenter.
 
 ---
 
