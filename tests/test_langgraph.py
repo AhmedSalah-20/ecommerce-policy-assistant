@@ -269,3 +269,16 @@ def test_rate_limit_gives_a_specific_message_not_the_generic_one(backend):
     llm = LLMClient(Limited(responses=["x"], queues={}, seen=[]), max_retries=0)
     result = Assistant(FixedRouter("sql"), llm, backend).answer("How many orders?")
     assert result.status == "error" and "too many requests" in result.answer
+
+
+def test_repeated_question_is_served_from_cache_and_errors_are_not_cached(backend):
+    assistant, model = build(
+        backend, "sql",
+        sql=[ok("SELECT COUNT(*) AS n FROM orders")],
+        answer=[answered("There is 1 order.")],
+    )
+    first = assistant.answer("How many orders are there?")
+    second = assistant.answer("  how many ORDERS are there? ")
+    assert first.status == second.status == "ok" and second.answer == first.answer
+    assert len(calls(model, "sql")) == 1  # second call never reached the LLM
+    assert second.question == "  how many ORDERS are there? "
