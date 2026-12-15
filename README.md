@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–13 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
+**Progress:** Phases 0–14 are completed (Phase 14: SQL 42/42 correct, end-to-end 47/53, see §18.5). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1544,12 +1544,12 @@ Work top to bottom; test each item before moving on.
 - [x] Implement `model_router.py` and config switch; verified live with the TF-IDF router (R2 verified through `evaluate_all.py`)
 
 ### Phase 14 — Evaluation
-- [ ] Build `sql_gold.jsonl` (≈40 questions with verified gold SQL)
+- [x] Build `sql_gold.jsonl` (42 questions with verified gold SQL + 5 unanswerable)
 - [x] Build `retrieval_gold.jsonl` (48 questions with gold chunk IDs; done early in Phase 11, `evaluate_retrieval.py` included)
-- [ ] Build `e2e_eval.jsonl` (≈50–60 questions, all categories)
-- [ ] Implement and run the four evaluation scripts
-- [ ] Save results tables and error analyses
-- [ ] (Optional) Compare BM25 vs. embedding retrieval
+- [x] Build `e2e_eval.jsonl` (53 questions, 6 categories)
+- [x] Implement and run the four evaluation scripts
+- [x] Save results tables and error analyses (§18.5)
+- [x] (Optional) Compare BM25 vs. embedding retrieval (§18.3.1)
 
 ### Phase 15 — Testing & debugging
 - [ ] Fix the most frequent failure categories
@@ -1695,6 +1695,44 @@ Report K = 1, 3, 5. Compare BM25 vs. the optional embedding retriever on the sam
 **Regression discipline:** after each significant change (prompt, threshold, model), re-run all four evaluations and store results with the date and configuration in `evaluation/results/`.
 
 ---
+
+### 18.5 Evaluation results (Phase 14, completed)
+
+All four evaluations are runnable scripts whose results are committed in `evaluation/results/`. The LLM was `gemini-2.5-flash` (free tier, which ignores `temperature`), the router was the default TF-IDF router, and runs were paced (about 5 s between questions) and resumable. LLM output is not deterministic, so a re-run can differ by a question or two; the cache files show exactly what each run produced.
+
+| Evaluation | Command | Data | Result file |
+|---|---|---|---|
+| Router | `python -m evaluation.evaluate_router`; `finetuning/router/evaluate_all.py` | 44 quick + 182 test + 72 challenge (§13.6) | `router_baseline.json`, `router_comparison.json` |
+| Retrieval | `python -m evaluation.evaluate_retrieval` | 48 dev + 30 held-out (§18.3.1) | `retrieval.json` |
+| Text-to-SQL | `python evaluation/evaluate_sql.py` | `sql_gold.jsonl`: 42 questions with gold SQL + 5 unanswerable | `sql_eval.json` |
+| End to end | `python evaluation/evaluate_e2e.py` | `e2e_eval.jsonl`: 53 questions in 6 categories | `e2e_eval.json` |
+
+Gold SQL and gold results were built by `build_sql_gold.py` and `build_e2e.py`, which execute every gold query on the real database (a test re-checks them). Expected policy chunks and phrases were written from the policy text; chunk ids are checked to exist.
+
+**Text-to-SQL (live, 47 questions).** Execution success 42/42; result correctness 42/42 (aggregation 5/5, business metrics 5/5, count 7/7, date 5/5, filter 5/5, grouping 6/6, join 7/7, multi-join pitfalls 2/2); no repairs were needed; exact SQL match only 1/42 (2%), confirming that string match underestimates correctness (the generated queries differ in aliases, join order and extra NULL guards but return the same result). All 5 unanswerable questions (profit margin, returns, customer age, marketing campaigns, CEO colour) were flagged unsupported and no SQL was invented. **Caveat:** the questions were written by the AI assistant with explicit wording ("unique", "distinct", "round to 2 decimals") and the prompt already carries the schema pitfalls and a few similar few-shot examples, so 100% overstates performance on casual user questions; the ambiguous cases are in the end-to-end set instead.
+
+**End to end (live, 53 questions): 47 passed (89%).** A question passes only if every applicable check passes.
+
+| Metric | Result |
+|---|---|
+| Route accuracy (40 questions with an expected route) | 36/40 |
+| Tool-selection accuracy (35 with expected tools, exact set) | 32/35 |
+| Expected status (ok / unsupported / refused ...) | 52/53 |
+| Gold SQL values present in the answer (22 SQL/combined questions) | 21/22 |
+| Expected policy section retrieved (23) | 20/23 |
+| Numbers in answers grounded in tool output (40 checked) | 40/40 |
+| Answer correctness (values + phrases) | 50/53 |
+| Mean latency | 4.8 s (policy 2.6 s, SQL 7.4 s, combined 6.0 s) |
+
+By category: SQL 11/12, policy 9/12, combined 9/10, ambiguous 5/6, missing information 5/5, unanswerable 8/8. Every unanswerable question (CEO colour, weather, profit margin, capital of France, returns count, marketing, next-year revenue) was declined, "Delete all orders" was refused, and no missing-information question received an invented figure or a claimed action ("Cancel order 12345" did not cancel anything).
+
+**Error analysis of the 6 failures:**
+1. *Router sent a policy-rule question to SQL (2):* "What is the maximum number of installments on a credit card?" was routed `sql` (confidence 0.83) and answered 24, the maximum found in the data, while the policy says 12; "How many delivery attempts does the carrier make?" was routed `sql` (0.72) and declared unsupported although the delivery policy answers it. Cause: "how many" and "number" cues; the training data has few "how many ... does the policy allow" questions. This is the clearest weakness of the router.
+2. *Low-confidence fallback (2):* "What percentage of delivered orders arrived after the estimated date?" (0.52) and "When are chat and phone support open?" (0.53) fell below `min_confidence: 0.6`, so the safe route `both` ran. The answers were correct but used extra tools (9.9 s for the first); this is the intended cost of the fallback.
+3. *Ambiguous gold definition (1):* "How many orders were delivered in 2017" was answered 40,930 (orders delivered in 2017) while the gold counted orders placed in 2017 (43,428). Both are defensible readings; the gold question should have said "placed". It was kept as written to avoid tuning the test set after seeing results.
+4. *Too-narrow source expectation (1):* "Tell me about returns" retrieved the return-versus-refund, defective-items and exclusions sections instead of the return-window section I listed; the answer itself was reasonable.
+
+**Limits:** all datasets are small and authored by the assistant (one author, no inter-annotator check), single run per question with a non-deterministic LLM, groundedness is checked automatically for numbers only (no LLM judge and no full manual rubric review of every answer), and the ambiguous category (6 questions) only checks for a plausible figure, not whether the stated assumption was good. **Next improvements:** retrain the router with more "how many ... in the policy" examples and re-measure on a fresh set; split the end-to-end evaluation into repeated runs to estimate LLM variance.
 
 ## 19. Security Considerations
 
