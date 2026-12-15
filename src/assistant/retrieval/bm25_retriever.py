@@ -48,6 +48,17 @@ _TOKEN_ALIASES = {
 }
 
 
+# Every document is a policy, so these words say nothing about which one is meant.
+_GENERIC_QUERY_WORDS = frozenset({"policy", "policies"})
+
+
+def tokenize_query(text: str) -> list[str]:
+    """Tokenize a query, dropping generic words unless they are all the query contains."""
+    tokens = tokenize(text)
+    specific = [token for token in tokens if token not in _GENERIC_QUERY_WORDS]
+    return specific or tokens
+
+
 def tokenize(text: str) -> list[str]:
     """Lowercase, normalize common policy inflections, and remove query filler words."""
     tokens = []
@@ -119,7 +130,7 @@ class BM25Retriever:
         if doc_id is not None and (not isinstance(doc_id, str) or not doc_id.strip()):
             raise ValueError("doc_id must be a non-empty string when provided.")
 
-        query_tokens = tokenize(query)
+        query_tokens = tokenize_query(query)
         if not query_tokens:
             return PolicySearchResponse(results=(), no_relevant_policy=True)
 
