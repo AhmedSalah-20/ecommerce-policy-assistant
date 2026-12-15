@@ -18,10 +18,14 @@ policy:
   min_score: 1.0
 
 llm:
-  provider: ""
-  model: ""
-  api_key: ""
+  provider: anthropic   # anthropic | gemini | fake (override with LLM_PROVIDER)
+  model: claude-sonnet-5-5   # override with LLM_MODEL
+  api_key: ""                # set LLM_API_KEY in .env, never here
   timeout: 30
+  max_tokens: 1024
+  # temperature: omitted - claude-sonnet-5-5 rejects non-default values
+  max_retries: 2
+  backoff_seconds: 1.0
 
 router:
   default_route: both
