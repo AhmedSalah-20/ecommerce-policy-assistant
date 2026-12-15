@@ -59,13 +59,30 @@ def tokenize_query(text: str) -> list[str]:
     return specific or tokens
 
 
+def stem(token: str) -> str:
+    """Light suffix stripping so 'returned', 'returns' and 'return' share one index term."""
+    if len(token) <= 4 or not token.isalpha():
+        return token
+    if token.endswith("ies"):
+        token = token[:-3] + "y"
+    elif token.endswith("ing") and len(token) > 6:
+        token = token[:-3]
+    elif token.endswith("ed") and len(token) > 5:
+        token = token[:-2]
+    elif token.endswith("s") and not token.endswith("ss"):
+        token = token[:-1]
+    if token.endswith("e") and len(token) > 4:
+        token = token[:-1]
+    return token
+
+
 def tokenize(text: str) -> list[str]:
     """Lowercase, normalize common policy inflections, and remove query filler words."""
     tokens = []
     for token in _TOKEN_PATTERN.findall(text.lower()):
         if token in _STOP_WORDS:
             continue
-        token = _TOKEN_ALIASES.get(token, token)
+        token = _TOKEN_ALIASES.get(token) or stem(token)
         if token:
             tokens.append(token)
     return tokens

@@ -39,7 +39,7 @@ _POLICY_CUES = (
     r"\b(?:can|could|may)\b.{0,45}\bcancel\w*\b",
     r"\bcancel\w*\b.{0,35}\b(?:can|could|may|allowed)\b",
     r"\bcan (?:a|the|my) customer\b",
-    r"\b(?:can|could|may) i\b",
+    r"\b(?:can|could|may) i\b(?!\s+(?:see|view|show|list|count|know|get a (?:list|count|breakdown))\b)",
     r"\bam i (?:allowed|eligible)\b",
     r"\beligible\b",
     r"\ballowed\b",

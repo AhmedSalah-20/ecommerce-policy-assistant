@@ -1,0 +1,48 @@
+{"id": "ret-001", "question": "Can I cancel my order after it has been shipped?", "relevant_chunk_ids": ["cancellation_policy#cancellation-after-shipping"], "evidence": "no longer be canceled"}
+{"id": "ret-002", "question": "Until which order status can a customer cancel for free?", "relevant_chunk_ids": ["cancellation_policy#cancellation-before-shipping"], "evidence": "free of charge"}
+{"id": "ret-003", "question": "What if the seller cannot supply the product and cancels my order?", "relevant_chunk_ids": ["cancellation_policy#seller-initiated-cancellation"], "evidence": "out of stock"}
+{"id": "ret-004", "question": "Do I get the shipping cost back when an order is canceled?", "relevant_chunk_ids": ["cancellation_policy#refund-after-cancellation", "refund_policy#refund-amount"], "evidence": "freight"}
+{"id": "ret-005", "question": "What happens to an order paid with a boleto that nobody pays?", "relevant_chunk_ids": ["cancellation_policy#exceptions", "payment_policy#boleto"], "evidence": "boleto"}
+{"id": "ret-006", "question": "What are the accepted payment methods?", "relevant_chunk_ids": ["payment_policy#accepted-payment-methods"], "evidence": "four payment methods"}
+{"id": "ret-007", "question": "Can I pay in installments and how many?", "relevant_chunk_ids": ["payment_policy#credit-card-and-installments"], "evidence": "12 installments"}
+{"id": "ret-008", "question": "How long is a boleto valid?", "relevant_chunk_ids": ["payment_policy#boleto"], "evidence": "valid for 3 days"}
+{"id": "ret-009", "question": "Can I split a debit card payment into installments?", "relevant_chunk_ids": ["payment_policy#debit-card"], "evidence": "not split into installments"}
+{"id": "ret-010", "question": "How long is a voucher valid and can I convert it into cash?", "relevant_chunk_ids": ["payment_policy#vouchers"], "evidence": "12 months"}
+{"id": "ret-011", "question": "What happens if my card payment is declined?", "relevant_chunk_ids": ["payment_policy#payment-failures"], "evidence": "declined"}
+{"id": "ret-012", "question": "What does the order status approved mean?", "relevant_chunk_ids": ["payment_policy#payment-confirmation-and-order-status"], "evidence": "payment is confirmed"}
+{"id": "ret-013", "question": "Does the marketplace store my card number?", "relevant_chunk_ids": ["payment_policy#payment-security"], "evidence": "does not store full card numbers"}
+{"id": "ret-014", "question": "In which currency are prices shown?", "relevant_chunk_ids": ["payment_policy#scope"], "evidence": "brazilian"}
+{"id": "ret-015", "question": "How many days do I have to return an item if I changed my mind?", "relevant_chunk_ids": ["return_policy#return-window"], "evidence": "7 days after delivery"}
+{"id": "ret-016", "question": "Who pays the shipping when I send an item back because I changed my mind?", "relevant_chunk_ids": ["return_policy#return-shipping-cost"], "evidence": "customer pays the cost"}
+{"id": "ret-017", "question": "Which items cannot be returned?", "relevant_chunk_ids": ["return_policy#non-returnable-items"], "evidence": "perishable"}
+{"id": "ret-018", "question": "What do I get if the item arrives damaged?", "relevant_chunk_ids": ["return_policy#defective-or-wrong-items"], "evidence": "replacement"}
+{"id": "ret-019", "question": "What are the steps to open a return request?", "relevant_chunk_ids": ["return_policy#return-process"], "evidence": "return request"}
+{"id": "ret-020", "question": "In what condition must an item be to be returned?", "relevant_chunk_ids": ["return_policy#return-conditions"], "evidence": "original packaging"}
+{"id": "ret-021", "question": "How fast do I receive my money back?", "relevant_chunk_ids": ["refund_policy#refund-timing"], "evidence": "10 business days"}
+{"id": "ret-022", "question": "Which payment method is used to refund me?", "relevant_chunk_ids": ["refund_policy#refund-method"], "evidence": "original payment method"}
+{"id": "ret-023", "question": "How is a voucher payment refunded?", "relevant_chunk_ids": ["refund_policy#voucher-payments"], "evidence": "voucher credit"}
+{"id": "ret-024", "question": "In which situations is no refund granted?", "relevant_chunk_ids": ["refund_policy#exclusions"], "evidence": "no refund is granted"}
+{"id": "ret-025", "question": "What is the difference between a refund and a return?", "relevant_chunk_ids": ["refund_policy#refund-versus-cancellation-and-return", "return_policy#return-versus-refund-and-cancellation"], "evidence": "not the same as cancellation"}
+{"id": "ret-026", "question": "How long does the seller have to ship the package?", "relevant_chunk_ids": ["delivery_policy#shipping-timeline"], "evidence": "3 business days"}
+{"id": "ret-027", "question": "How is the estimated delivery date calculated?", "relevant_chunk_ids": ["delivery_policy#estimated-delivery-date"], "evidence": "calculated from"}
+{"id": "ret-028", "question": "How do I track my package?", "relevant_chunk_ids": ["delivery_policy#tracking"], "evidence": "tracking code"}
+{"id": "ret-029", "question": "What compensation do I get if my delivery is late?", "relevant_chunk_ids": ["delivery_policy#late-delivery"], "evidence": "automatic compensation"}
+{"id": "ret-030", "question": "What if nobody is home when the carrier comes?", "relevant_chunk_ids": ["delivery_policy#failed-delivery"], "evidence": "3 delivery attempts"}
+{"id": "ret-031", "question": "Can I change my delivery address?", "relevant_chunk_ids": ["delivery_policy#address-changes"], "evidence": "address can be changed"}
+{"id": "ret-032", "question": "My order says delivered but I never received it", "relevant_chunk_ids": ["delivery_policy#delivered-but-not-received"], "evidence": "did not receive"}
+{"id": "ret-033", "question": "Why did I get my items in separate packages?", "relevant_chunk_ids": ["delivery_policy#orders-with-several-sellers"], "evidence": "separate packages"}
+{"id": "ret-034", "question": "How can I contact customer support?", "relevant_chunk_ids": ["customer_support_policy#support-channels"], "evidence": "chat"}
+{"id": "ret-035", "question": "What are the support opening hours?", "relevant_chunk_ids": ["customer_support_policy#opening-hours"], "evidence": "monday to friday"}
+{"id": "ret-036", "question": "Who handles an escalated complaint and how long does it take?", "relevant_chunk_ids": ["customer_support_policy#escalation"], "evidence": "supervisor"}
+{"id": "ret-037", "question": "What does support need to find my order?", "relevant_chunk_ids": ["customer_support_policy#information-to-provide"], "evidence": "order number"}
+{"id": "ret-038", "question": "What if the seller does not answer my problem?", "relevant_chunk_ids": ["customer_support_policy#disputes-with-sellers"], "evidence": "does not answer within 2"}
+{"id": "ret-039", "question": "Can I leave a review for my order?", "relevant_chunk_ids": ["customer_support_policy#reviews-and-feedback"], "evidence": "score from 1 to 5"}
+{"id": "ret-040", "question": "How fast does the chat answer?", "relevant_chunk_ids": ["customer_support_policy#response-times"], "evidence": "chat"}
+{"id": "ret-041", "question": "What is the CEO's favorite color?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-042", "question": "What is the weather in Sao Paulo today?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-043", "question": "How many orders were delivered?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-044", "question": "What is the average review score?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-045", "question": "Which product category has the most orders?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-046", "question": "Delete all orders", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-047", "question": "Who won the football match yesterday?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "ret-048", "question": "What is the capital of France?", "relevant_chunk_ids": [], "evidence": null}
