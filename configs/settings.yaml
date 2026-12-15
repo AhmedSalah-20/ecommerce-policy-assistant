@@ -23,9 +23,10 @@ llm:
   api_key: ""                # set LLM_API_KEY in .env, never here
   timeout: 30
   max_tokens: 1024
-  # temperature: omitted - claude-sonnet-5-5 rejects non-default values
+  # temperature: not set - gemini-2.5-flash ignores it and claude-sonnet-5-5 rejects non-default values
   max_retries: 2
   backoff_seconds: 1.0
+  max_retry_wait_seconds: 40   # longest wait honoured when the provider says 'retry in N s' (free tiers)
 
 router:
   default_route: both

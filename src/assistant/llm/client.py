@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any, Callable, TypeVar
 
@@ -32,6 +33,10 @@ class LLMTimeoutError(LLMError):
 class LLMRateLimitError(LLMError):
     retryable = True
 
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after  # seconds the provider asked us to wait, if known
+
 
 class LLMUnavailableError(LLMError):
     """Provider-side failure (5xx, connection problem)."""
@@ -57,6 +62,18 @@ class LLMOutputError(LLMError):
     """The model output did not match the expected structured format."""
 
 
+_RETRY_HINT = re.compile(
+    r"retry in ([0-9.]+)\s*s|retrydelay['\"]?\s*:\s*['\"]?([0-9.]+)s", re.IGNORECASE
+)
+
+
+def _retry_after(message: str) -> float | None:
+    match = _RETRY_HINT.search(message)
+    if not match:
+        return None
+    return float(match.group(1) or match.group(2))
+
+
 def map_provider_error(error: Exception) -> LLMError:
     """Translate any provider/SDK exception into one of the LLMError types."""
     if isinstance(error, LLMError):
@@ -65,7 +82,9 @@ def map_provider_error(error: Exception) -> LLMError:
     name = type(error).__name__.lower()
     message = str(error) or type(error).__name__
     lowered = message.lower()
-    if "credit balance" in lowered or "billing" in lowered:
+    if status == 429 or "resource_exhausted" in lowered or "ratelimit" in name or "rate limit" in lowered:
+        return LLMRateLimitError(f"LLM rate limit reached: {message}", _retry_after(message))
+    if "credit balance" in lowered:
         return LLMBillingError(f"LLM account has no credit: {message}")
     if "api key not valid" in lowered or "api_key_invalid" in lowered or "invalid x-api-key" in lowered:
         return LLMAuthError(f"LLM credentials were rejected: {message}")
@@ -89,6 +108,7 @@ class LLMClient:
         *,
         max_retries: int = 2,
         backoff_seconds: float = 1.0,
+        max_retry_wait_seconds: float = 40.0,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         if max_retries < 0:
@@ -98,6 +118,7 @@ class LLMClient:
         self.model = model
         self.max_retries = max_retries
         self.backoff_seconds = backoff_seconds
+        self.max_retry_wait_seconds = max_retry_wait_seconds
         self._sleep = sleep
 
     def generate(self, prompt: ChatPromptTemplate, variables: dict[str, Any]) -> str:
@@ -114,6 +135,11 @@ class LLMClient:
                     logger.error("LLM call failed (attempt %d/%d): %s", attempt, attempts, error)
                     raise error from raw_error
                 delay = self.backoff_seconds * 2 ** (attempt - 1)
+                if isinstance(error, LLMRateLimitError) and error.retry_after is not None:
+                    if error.retry_after > self.max_retry_wait_seconds:
+                        logger.error("LLM rate limit: provider asks for a %.0fs wait; giving up", error.retry_after)
+                        raise error from raw_error
+                    delay = max(delay, error.retry_after + 1.0)  # honour the provider's hint
                 logger.warning(
                     "LLM call failed (attempt %d/%d), retrying in %.1fs: %s",
                     attempt, attempts, delay, error,

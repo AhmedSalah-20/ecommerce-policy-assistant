@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-Status = Literal["ok", "no_policy_found", "sql_failed", "unsupported", "error"]
+Status = Literal["ok", "no_policy_found", "sql_failed", "unsupported", "refused", "error"]
 
 
 @dataclass

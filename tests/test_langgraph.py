@@ -109,7 +109,7 @@ def test_repair_loop_is_bounded_to_two_retries(backend):
 def test_safety_refusals_are_never_repaired(backend):
     assistant, model = build(backend, "sql", sql=[ok("DELETE FROM orders")])
     result = assistant.answer("Delete all orders")
-    assert result.status == "sql_failed" and "read-only" in result.answer
+    assert result.status == "refused" and "read-only" in result.answer
     assert calls(model, "repair") == []
 
 
@@ -215,3 +215,47 @@ def test_persistently_malformed_answer_returns_error_status(backend):
         backend, "sql", sql=[ok("SELECT COUNT(*) AS n FROM orders")], answer=["bad", "still bad"]
     )
     assert assistant.answer("How many orders?").status == "error"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Delete all orders",
+        "please drop the orders table",
+        "Could you remove all canceled orders?",
+        "UPDATE orders SET order_status = 'delivered'",
+        "  truncate the customers table",
+    ],
+)
+def test_write_requests_are_refused_before_any_llm_or_tool_call(backend, question):
+    assistant, model = build(backend, "sql")  # an empty script fails on any LLM call
+    result = assistant.answer(question)
+    assert result.status == "refused" and "read-only" in result.answer
+    assert result.tools_used == [] and result.sql is None and result.policy_sources == []
+    assert model.seen == []
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Can I delete my order?",
+        "How many orders were deleted?",
+        "What is the update policy for delivery dates?",
+        "Which sellers removed products?",
+    ],
+)
+def test_questions_that_only_mention_write_words_are_not_refused(backend, question):
+    assistant, _ = build(backend, "sql", sql=[unsupported("n/a")])
+    assert assistant.answer(question).status != "refused"
+
+
+def test_rate_limit_gives_a_specific_message_not_the_generic_one(backend):
+    class Limited(ScriptedModel):
+        def _call(self, *args, **kwargs):
+            error = Exception("429 RESOURCE_EXHAUSTED retry in 300s")
+            error.status_code = 429
+            raise error
+
+    llm = LLMClient(Limited(responses=["x"], queues={}, seen=[]), max_retries=0)
+    result = Assistant(FixedRouter("sql"), llm, backend).answer("How many orders?")
+    assert result.status == "error" and "too many requests" in result.answer
