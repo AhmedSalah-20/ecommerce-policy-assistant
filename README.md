@@ -3,8 +3,8 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–8 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 97.7% (see §11.5). The full test suite passes (176 tests). LangChain and LangGraph tasks are planned in Phases 9 and 10. Phase 9 (LangChain + LLM integration) is completed and verified live with Gemini. Next: Phase 10 (LangGraph orchestration).
-**Last updated:** 2026-12-13
+**Progress:** Phases 0–10 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 97.7% (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). The full test suite passes (257 tests). Next: Phase 11 (FastAPI).
+**Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
 ---
@@ -551,7 +551,7 @@ language: en
 - A **minimum score threshold** (calibrated on the retrieval test set) decides whether the result is "relevant". Below the threshold → return an empty result with a `no_relevant_policy` flag.
 - On empty/low-confidence retrieval, the assistant answers: *"I could not find a policy that covers this question"* and may suggest contacting support. It must **not** answer from general knowledge or invent rules.
 - BM25 scores are not normalized across queries, so calibrate the threshold empirically (e.g., choose the value that best separates answerable from unanswerable test questions), and re-calibrate if the retriever changes.
-- The initial implementation uses a configurable `policy.min_score` (currently `1.0`) as a baseline; re-calibrate it against the full retrieval evaluation set before reporting final performance.
+- `policy.min_score` is currently `0.3`. A fixed BM25 score cannot separate on-topic from off-topic questions here (an off-topic "Delete all orders" scored 5.5 because "orders" occurs in the policies, while a valid "What is the cancellation policy?" scores about 0.5), so the threshold only removes questions with no matching words. Relevance is judged by the answer step (§11.6): the model sets `answerable: false` when the passages do not answer the question, and the assistant then abstains and shows no sources. Re-check the threshold against the full retrieval evaluation set (§18.3).
 
 ### 7.6 Citing sources
 
@@ -591,7 +591,7 @@ Because the policies were written for this project, they are fictional (see §1)
 - `src/assistant/retrieval/chunker.py` creates section-level chunks, stable heading-slug IDs, continuation suffixes for long sections, and title/section context.
 - `data_prep/build_policy_index.py` rebuilds `data/processed/policy_chunks.jsonl` from the policy Markdown files. The generated index contains 51 chunks for the current six documents.
 - `src/assistant/retrieval/bm25_retriever.py` loads the JSONL, ranks with BM25, supports an optional document filter, and returns structured results with a `no_relevant_policy` flag when scores fall below the configured threshold.
-- Initial smoke evaluation: the expected chunk appears in the top three for 8 of 10 hand-picked questions; an off-topic CEO question is correctly rejected. The `1.0` score threshold is an initial baseline and must be calibrated on the full retrieval evaluation set (§18.3).
+- Initial smoke evaluation: the expected chunk appears in the top three for 8 of 10 hand-picked questions; an off-topic CEO question is correctly rejected. The score threshold was lowered to `0.3` in Phase 10 (see §7.5) and must be re-checked on the full retrieval evaluation set (§18.3).
 - At Phase 5 completion, the focused chunker, retriever, loader, and full-suite tests passed (149 tests).
 
 ---
@@ -945,6 +945,20 @@ Given the user question, output one of `sql`, `policy`, `both`, plus a confidenc
 - Run `python -m evaluation.evaluate_router` from the repository root. The script prints accuracy and macro-F1, lists mistakes, and writes per-question predictions, per-class precision/recall/F1, and the confusion matrix to `evaluation/results/router_baseline.json` (generated result is ignored by Git).
 - R0 achieved **97.7% accuracy** and **0.978 macro-F1** on these 44 examples. The recorded false positive is “Can I see the count of orders by status?” (`sql` labeled, `both` predicted): `can I` is a policy cue despite the question only requesting database data. This illustrates the lexical-overlap weakness described in §11.3.
 
+### 11.6 Orchestration results (Phase 9–10, completed)
+
+- `assistant/orchestration/` holds the LangGraph workflow: `route → (split) → sql_generate → sql_execute ⇄ sql_repair → policy_search → compose`, with conditional edges for `sql`, `policy`, `both`, and error paths. SQL repair is limited to 2 retries, safety refusals (`validation_error`) are never repaired, and the recursion limit is 20, so there is no open-ended loop.
+- `assistant/mcp_client/client.py` is a synchronous MCP client that keeps one stdio session open on a background event loop and exposes the same three methods as the tool handlers. Expected SQL failures come back as `{"error": ...}` so the repair loop can use them.
+- `assistant/text2sql/generator.py` builds the schema prompt from `explain_schema` (once, at start-up) with 6 few-shot examples that are verified against the real database in tests, and handles `UNSUPPORTED`.
+- When neither source can answer, the assistant returns a fixed message and makes no answer-LLM call. Statuses: `ok`, `no_policy_found`, `sql_failed`, `unsupported`, `error`.
+- The 8 example questions of §3 run end to end on the real database in `tests/test_orchestrator.py`. A live run through the real MCP subprocess and Gemini answered SQL, policy, and combined questions correctly (for example 96,478 delivered orders; 625 canceled orders with the `cancellation-after-shipping` policy section cited).
+- `claude-sonnet-5-5` rejects a non-default `temperature`, so none is set; Gemini runs at its default.
+
+**Problems found in the first live run, and how they were fixed:**
+- *"What is the cancellation policy?" ranked the `Scope` chunks of other documents first.* Cause: every document is a policy, so the word "policy" matched them all. Fix: `tokenize_query` drops "policy"/"policies" from a query unless nothing else remains; the document-name queries for cancellation, refund, return, delivery, and payment now return the right document in the top 3 (tested).
+- *Off-topic questions ("What is the CEO's favorite color?", "Delete all orders") still listed irrelevant policy sources with status `ok`.* Cause: a BM25 score threshold cannot separate on-topic from off-topic (§7.5). Fix: the answer prompt now returns JSON `{answerable, answer, used_sources}`. If `answerable` is false the assistant abstains with status `unsupported` or `no_policy_found` and lists no sources; otherwise only the sources the answer used are returned. Malformed JSON is retried once.
+- A "Delete all orders" request is never executed: the model either refuses (`unsupported`) or writes a harmless SELECT, and the validator and read-only connection block any write.
+
 ---
 
 ## 12. Text-to-SQL Design
@@ -1156,6 +1170,7 @@ ecommerce-policy-assistant/
 ├── .env.example                   # Template for LLM provider settings (no secrets)
 ├── .gitignore                     # Ignores data/raw, DB file, .env, model weights, caches
 ├── pytest.ini                     # pytest settings (pythonpath = src, testpaths = tests)
+├── .gitattributes                 # Line endings: LF in the repository
 │
 ├── configs/
 │   ├── settings.yaml              # Paths, limits (row cap, timeout, top_k), router choice, retriever choice, LLM provider/model name
@@ -1200,12 +1215,11 @@ ecommerce-policy-assistant/
 │       │   └── client.py          # Starts/connects to server, lists tools, calls tools, error mapping
 │       │
 │       ├── llm/                   # LLM integration
-│       │   ├── client.py          # LLMClient interface + provider implementations (local / hosted)
-│       │   └── prompts.py         # Prompt templates: SQL generation, SQL repair, question splitting, answer composition
+│       │   └── client.py          # LLMClient: bounded retries, timeout, provider error mapping
 │       │
 │       ├── langchain/             # LangChain adapters
 │       │   ├── model_factory.py   # Local/hosted LangChain chat-model construction
-│       │   ├── prompts.py         # LangChain prompt and output-parser definitions
+│       │   ├── prompts.py         # SQL/repair/split/answer prompts + structured-output parsers
 │       │   └── tools.py           # MCP tool adapters for LangChain/LangGraph calls
 │       │
 │       ├── routing/               # Query routing
@@ -1266,10 +1280,13 @@ ecommerce-policy-assistant/
     ├── test_chunker.py
     ├── test_retriever.py
     ├── test_router.py
-    ├── test_langchain_adapters.py # Provider factory, prompts, structured outputs, fake model
-    ├── test_langgraph.py          # State, conditional edges, bounded repair, no-answer paths
+    ├── scripted_llm.py            # Test helper: prompt-aware scripted chat model
+    ├── test_langchain_adapters.py # Provider factory, LLM client, prompts, structured outputs, tool adapters
+    ├── test_langgraph.py          # Conditional edges, bounded repair, abstention, relevance gate
     ├── test_mcp_tools.py          # Direct tool function tests + one real MCP session test
-    ├── test_orchestrator.py       # With a fake LLM client (deterministic)
+    ├── test_mcp_client.py         # Sync MCP client: in-memory session + real stdio subprocess
+    ├── test_text2sql.py           # Schema prompt, few-shot SQL verified on the real DB
+    ├── test_orchestrator.py       # The 8 example questions end to end (scripted LLM, real DB)
     └── test_api.py                # FastAPI TestClient
 ```
 
@@ -1314,9 +1331,9 @@ ecommerce-policy-assistant/
 | **5** | Policy search (core module) ✅ **(completed)** | Working retrieval | Loader, chunker, BM25 retriever, index build, threshold calibration plan | `retrieval/` module + tests; chunks file | 3 | Searching 10 hand-picked questions returns the expected chunk in top 3 for at least ~8/10; "no relevant policy" works for an off-topic query |
 | **6** | Schema explanation tool ✅ **(completed)** | Schema context for SQL generation | Write `schema_descriptions.yaml`; implement introspection + merge; test catalog-vs-DB consistency | `database/schema_catalog.py` + catalog + test | 2 | Output lists every table/column with meaning, allowed values, relationships; consistency test passes |
 | **7** | MCP server ✅ **(completed)** | Expose the three tools | Implement `server.py` and `tools.py` with the official SDK; structured errors; logging | Running MCP server | 4, 5, 6 | A real MCP client session lists 3 tools and successfully calls each (integration test); errors come back structured, server never crashes |
-| **8** | Query router (baseline) | Working R0 router | Implement `Router` interface and rule-based router; write 40–60 labeled quick tests | `routing/` module | — (can be done in parallel with 4–7) | Baseline reaches a sensible first accuracy on your quick set; failure cases documented |
-| **9** | LangChain + LLM integration | Reliable LLM access | Choose provider (local Ollama or hosted); implement `LLMClient` through LangChain; write prompt and structured-output templates; add retries, timeout and error mapping; create a fake chat model | `llm/` + `langchain/` | 0 | LangChain provider/model switching works through config; prompt, structured-output, timeout and fake-model tests pass |
-| **10** | LangGraph orchestration | End-to-end bounded pipeline | MCP client; LangGraph state and conditional nodes; text-to-SQL repair loop; answer composition; policy "not found"; combined-question splitting; trace objects | `orchestration/` + `text2sql/` + `mcp_client/` | 7, 8, 9 | The compiled graph answers the 8 example questions from §3 with correct tool selection and a bounded, testable flow; no open-ended agent loop remains |
+| **8** | Query router (baseline) ✅ **(completed)** | Working R0 router | Implement `Router` interface and rule-based router; write 40–60 labeled quick tests | `routing/` module | — (can be done in parallel with 4–7) | Baseline reaches a sensible first accuracy on your quick set; failure cases documented |
+| **9** | LangChain + LLM integration ✅ **(completed)** | Reliable LLM access | Choose provider (local Ollama or hosted); implement `LLMClient` through LangChain; write prompt and structured-output templates; add retries, timeout and error mapping; create a fake chat model | `llm/` + `langchain/` | 0 | LangChain provider/model switching works through config; prompt, structured-output, timeout and fake-model tests pass |
+| **10** | LangGraph orchestration ✅ **(completed)** | End-to-end bounded pipeline | MCP client; LangGraph state and conditional nodes; text-to-SQL repair loop; answer composition; policy "not found"; combined-question splitting; trace objects | `orchestration/` + `text2sql/` + `mcp_client/` | 7, 8, 9 | The compiled graph answers the 8 example questions from §3 with correct tool selection and a bounded, testable flow; no open-ended agent loop remains |
 | **11** | API development | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
 | **12** | Frontend development | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
 | — | **MVP milestone** | Working assistant | — | End-to-end demo of all three question types | 0–12 | You can demo SQL, policy, combined, and "no answer" questions live |
@@ -1340,14 +1357,14 @@ ecommerce-policy-assistant/
 
 Work top to bottom; test each item before moving on.
 
-### Phase 0 — Setup
-- [ ] Create GitHub repository and clone it
-- [ ] Create folder structure from §15
-- [ ] Create virtual environment and `requirements.txt` (pinned versions)
-- [ ] Add `.gitignore` (raw data, DB, `.env`, model weights, caches)
-- [ ] Add `.env.example` and config loader (`settings.yaml` + environment)
-- [ ] Add logging setup
-- [ ] Confirm `pytest` runs
+### Phase 0 — Setup ✅ (completed)
+- [x] Create GitHub repository and clone it
+- [x] Create folder structure from §15
+- [x] Create virtual environment and `requirements.txt` (pinned versions)
+- [x] Add `.gitignore` (raw data, DB, `.env`, model weights, caches)
+- [x] Add `.env.example` and config loader (`settings.yaml` + environment)
+- [x] Add logging setup
+- [x] Confirm `pytest` runs
 
 ### Phase 1 — Dataset exploration ✅ (completed)
 - [x] Download Olist dataset (Kaggle) into `data/raw/`
@@ -1404,7 +1421,7 @@ Work top to bottom; test each item before moving on.
 - [x] Add structured error handling and logging
 - [x] Integration test using a real MCP client session (plus a stdio smoke test)
 
-### Phase 8 — Baseline router
+### Phase 8 — Baseline router ✅ (completed)
 - [x] Define `Router` interface
 - [x] Implement rule-based router
 - [x] Write 40–60 quick labeled questions and test accuracy
@@ -1420,20 +1437,20 @@ Work top to bottom; test each item before moving on.
 - [x] Implement fake LangChain chat model for deterministic tests (`provider: fake`)
 - [x] Verify provider/model switching requires configuration changes only (`tests/test_langchain_adapters.py`)
 
-### Phase 10 — LangGraph orchestration
-- [ ] Define a typed LangGraph state containing question, route, SQL, tool results, policy sources, answer, errors, and trace
-- [ ] Implement explicit nodes for routing, SQL generation, policy search, combined-question splitting, SQL repair, answer composition, and abstention
-- [ ] Compile and test conditional edges for `sql`, `policy`, `both`, and no-answer paths
-- [ ] Limit SQL repair to at most two retries
-- [ ] Prevent the graph from entering an open-ended agent loop
-- [ ] Implement MCP client wrapper
-- [ ] Implement text-to-SQL generator (schema context, few-shots, `UNSUPPORTED` handling)
-- [ ] Implement SQL repair loop (max 2 retries)
-- [ ] Implement policy-answer composition with citations
-- [ ] Implement combined-question handling (split → both tools → merge)
-- [ ] Implement "no information" responses for both sources
-- [ ] Build trace object (route, tools, SQL, sources, latency)
-- [ ] Test the 8 example questions from §3 end to end
+### Phase 10 — LangGraph orchestration ✅ (completed)
+- [x] Define a typed LangGraph state containing question, route, SQL, tool results, policy sources, answer, errors, and trace
+- [x] Implement explicit nodes for routing, SQL generation, policy search, combined-question splitting, SQL repair, answer composition, and abstention
+- [x] Compile and test conditional edges for `sql`, `policy`, `both`, and no-answer paths
+- [x] Limit SQL repair to at most two retries
+- [x] Prevent the graph from entering an open-ended agent loop
+- [x] Implement MCP client wrapper
+- [x] Implement text-to-SQL generator (schema context, few-shots, `UNSUPPORTED` handling)
+- [x] Implement SQL repair loop (max 2 retries)
+- [x] Implement policy-answer composition with citations
+- [x] Implement combined-question handling (split → both tools → merge)
+- [x] Implement "no information" responses for both sources
+- [x] Build trace object (route, tools, SQL, sources, latency)
+- [x] Test the 8 example questions from §3 end to end
 
 ### Phase 11 — API
 - [ ] Define Pydantic request/response models
@@ -1649,7 +1666,7 @@ Because of layers 4–6, a destructive statement is rejected even if one of the 
 - Provide **only** the retrieved data to the answer generator (not the whole database or unrelated context).
 - Numbers in the final answer must come from the SQL result; the evaluation checks this automatically (§18.4).
 - Show SQL and policy sources in the UI so users (and graders) can verify.
-- Low temperature (0 or near 0) for SQL generation and answer composition.
+- Deterministic output for SQL generation and answer composition: low temperature where the provider allows it. `claude-sonnet-5-5` rejects non-default values, so `llm.temperature` is left unset and the grounding comes from the prompts and the validator instead.
 - Document assumptions (metric definitions) in the answer.
 
 ### 19.7 Missing information and "no invention" for policies

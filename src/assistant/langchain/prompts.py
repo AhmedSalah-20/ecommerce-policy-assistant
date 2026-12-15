@@ -6,7 +6,7 @@ import json
 import re
 from typing import Generic, Literal, Optional, TypeVar
 
-from langchain_core.output_parsers import BaseOutputParser, StrOutputParser
+from langchain_core.output_parsers import BaseOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, ValidationError, model_validator
 
@@ -51,6 +51,21 @@ class QuestionSplit(BaseModel):
         return self
 
 
+class AnswerResult(BaseModel):
+    """Grounded answer plus the model's own relevance judgement."""
+
+    answerable: bool
+    answer: str = ""
+    used_sources: list[str] = []
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> "AnswerResult":
+        self.answer = self.answer.strip()
+        if self.answerable and not self.answer:
+            raise ValueError("answerable=true requires a non-empty 'answer'.")
+        return self
+
+
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 
 
@@ -88,8 +103,8 @@ def split_parser() -> PydanticJsonParser[QuestionSplit]:
     return PydanticJsonParser(model_class=QuestionSplit)
 
 
-def answer_parser() -> StrOutputParser:
-    return StrOutputParser()
+def answer_parser() -> PydanticJsonParser[AnswerResult]:
+    return PydanticJsonParser(model_class=AnswerResult)
 
 
 # --------------------------------------------------------------------------- prompts
@@ -157,13 +172,19 @@ ANSWER_PROMPT = ChatPromptTemplate.from_messages(
             "You answer the user's question using ONLY the tool outputs below.\n"
             "- Use only facts, numbers and rules that appear in the outputs. Never use "
             "general knowledge or typical e-commerce practice.\n"
-            "- If the outputs do not contain the answer, say clearly that it cannot be "
-            "answered from the available sources.\n"
+            "- The policy passages were retrieved by keyword search and may be unrelated. "
+            "Judge whether they really answer the question; if they do not, ignore them.\n"
+            "- If the outputs do not contain the answer, set answerable to false.\n"
             "- An empty database result means 'no matching records'; do not invent a number.\n"
             "- State the metric definition or assumption used when the SQL result depends on one.\n"
             "- For policy statements, name the source document and section, and say what "
             "the policy does not specify.\n"
-            "- Be concise and write in the language of the question.\n\n"
+            "- Be concise and write in the language of the question.\n"
+            "Reply with ONLY one JSON object and nothing else:\n"
+            '{{"answerable": true, "answer": "<answer>", "used_sources": ["<chunk_id>", ...]}} or '
+            '{{"answerable": false}}\n'
+            "used_sources lists only the chunk ids of the policy passages your answer relies on "
+            "(empty list if you used none).\n\n"
             "SQL RESULT:\n{sql_result}\n\nPOLICY PASSAGES:\n{policy_passages}",
         ),
         ("human", "Question: {question}"),

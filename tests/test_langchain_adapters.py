@@ -184,10 +184,21 @@ def test_split_parser_accepts_valid_and_rejects_empty_parts():
         bad.generate_structured(QUESTION_SPLIT_PROMPT, {"question": "q"}, split_parser())
 
 
-def test_answer_parser_returns_plain_text():
-    client, _ = make_client(["96,478 orders."])
+def test_answer_parser_reads_answer_sources_and_abstention():
     variables = {"question": "q", "sql_result": "r", "policy_passages": "none"}
-    assert client.generate_structured(ANSWER_PROMPT, variables, answer_parser()) == "96,478 orders."
+    client, _ = make_client(['{"answerable": true, "answer": "96,478 orders.", "used_sources": ["a#b"]}'])
+    result = client.generate_structured(ANSWER_PROMPT, variables, answer_parser())
+    assert (result.answerable, result.answer, result.used_sources) == (True, "96,478 orders.", ["a#b"])
+    client, _ = make_client(['{"answerable": false}'])
+    assert client.generate_structured(ANSWER_PROMPT, variables, answer_parser()).answerable is False
+
+
+@pytest.mark.parametrize("text", ["plain text", '{"answerable": true}', '{"answerable": true, "answer": " "}'])
+def test_answer_parser_rejects_unusable_output(text):
+    client, _ = make_client([text])
+    variables = {"question": "q", "sql_result": "r", "policy_passages": "none"}
+    with pytest.raises(LLMOutputError):
+        client.generate_structured(ANSWER_PROMPT, variables, answer_parser())
 
 
 # ------------------------------------------------------------------ tool adapters
