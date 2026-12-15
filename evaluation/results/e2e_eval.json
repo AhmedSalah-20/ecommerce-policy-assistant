@@ -2,20 +2,20 @@
   "summary": {
     "questions": 53,
     "excluded_llm_errors": 0,
-    "overall_pass": "47/53",
-    "route_accuracy": "36/40",
-    "tool_selection_accuracy": "32/35",
-    "status_ok": "52/53",
+    "overall_pass": "50/53",
+    "route_accuracy": "39/40",
+    "tool_selection_accuracy": "34/35",
+    "status_ok": "53/53",
     "gold_values_present": "21/22",
-    "source_retrieved": "20/23",
+    "source_retrieved": "22/23",
     "numbers_grounded": "40/40",
-    "answer_correct": "50/53",
-    "mean_latency_s": 4.8,
+    "answer_correct": "52/53",
+    "mean_latency_s": 5.0,
     "by_category": {
       "ambiguous": "5/6",
       "both": "9/10",
       "missing": "5/5",
-      "policy": "9/12",
+      "policy": "12/12",
       "sql": "11/12",
       "unanswerable": "8/8"
     },
@@ -34,54 +34,7 @@
           "tools"
         ],
         "ungrounded": [],
-        "answer": "Based on all delivered orders with a recorded delivery date, 8.11% arrived after the estimated delivery date (metric defined as the percentage of delivered orders where the customer delivery date is later than the estimated delivery date)."
-      },
-      {
-        "id": "e2e-017",
-        "question": "What is the maximum number of installments on a credit card?",
-        "status": "ok",
-        "route": "sql",
-        "tools": [
-          "run_sql"
-        ],
-        "failed_checks": [
-          "route",
-          "tools",
-          "required_phrases",
-          "source_retrieved"
-        ],
-        "ungrounded": [],
-        "answer": "The maximum number of installments on a credit card is 24."
-      },
-      {
-        "id": "e2e-019",
-        "question": "When are chat and phone support open?",
-        "status": "ok",
-        "route": "both",
-        "tools": [
-          "search_policies"
-        ],
-        "failed_checks": [
-          "route"
-        ],
-        "ungrounded": [],
-        "answer": "According to the Customer Support Policy (Opening hours), chat and phone support are open Monday to Friday from 9:00 to 18:00, Brasília time, and are closed on weekends and national holidays."
-      },
-      {
-        "id": "e2e-023",
-        "question": "How many delivery attempts does the carrier make?",
-        "status": "unsupported",
-        "route": "sql",
-        "tools": [],
-        "failed_checks": [
-          "route",
-          "tools",
-          "status",
-          "required_phrases",
-          "source_retrieved"
-        ],
-        "ungrounded": [],
-        "answer": "I cannot answer this from the available data: The schema does not contain information about delivery attempts made by the carrier."
+        "answer": "8.11% of delivered orders arrived after the estimated date (metric definition: percentage of delivered orders where the actual customer delivery date is later than the estimated delivery date)."
       },
       {
         "id": "e2e-026",
@@ -96,7 +49,7 @@
           "gold_values"
         ],
         "ungrounded": [],
-        "answer": "There were 40,930 orders delivered in 2017. Customers generally have 7 days after delivery to return an item for any reason, or 30 days after delivery if the item is defective, damaged, or different from the description (Return Policy, sect"
+        "answer": "There were 40,930 orders delivered in 2017 (based on the count of orders where order_status is 'delivered' and the delivery year is 2017). Customers generally have 7 days after delivery to return an item for any reason, but defective, damag"
       },
       {
         "id": "e2e-039",
@@ -110,7 +63,7 @@
           "source_retrieved"
         ],
         "ungrounded": [],
-        "answer": "- A return is the physical step of sending goods back to the seller, whereas a refund is the money step that starts after the seller accepts the returned item (Return Policy, section \"Return versus refund and cancellation\").\n- An order with"
+        "answer": "- A return is the physical step of sending goods back to the seller, whereas a refund is the money step that begins after the seller accepts the returned item (Return Policy, section \"Return versus refund and cancellation\").\n- An order with"
       }
     ]
   },
@@ -121,12 +74,12 @@
       "question": "How many orders were delivered?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.8816233747056496,
+      "route_confidence": 0.8543249200280773,
       "tools": [
         "run_sql"
       ],
       "answer": "There are 96478 delivered orders.",
-      "latency_ms": 12578,
+      "latency_ms": 7344,
       "sql": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status = 'delivered'",
       "sources": [],
       "checks": {
@@ -150,12 +103,12 @@
       "question": "How many orders were canceled?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9380292146321598,
+      "route_confidence": 0.9322036990053845,
       "tools": [
         "run_sql"
       ],
       "answer": "There are 625 canceled orders.",
-      "latency_ms": 8219,
+      "latency_ms": 7438,
       "sql": "SELECT COUNT(*) AS canceled_orders FROM orders WHERE order_status = 'canceled'",
       "sources": [],
       "checks": {
@@ -179,12 +132,12 @@
       "question": "How many unique customers do we have?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.8901908289024966,
+      "route_confidence": 0.9041913368904646,
       "tools": [
         "run_sql"
       ],
       "answer": "There are 96,096 unique customers.",
-      "latency_ms": 7375,
+      "latency_ms": 1907,
       "sql": "SELECT COUNT(DISTINCT customer_unique_id) AS unique_customers FROM customers",
       "sources": [],
       "checks": {
@@ -208,12 +161,12 @@
       "question": "How many sellers are registered?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9303808483381374,
+      "route_confidence": 0.9180021884545718,
       "tools": [
         "run_sql"
       ],
-      "answer": "There are 3,095 registered sellers.",
-      "latency_ms": 5532,
+      "answer": "There are 3095 registered sellers.",
+      "latency_ms": 2125,
       "sql": "SELECT COUNT(*) AS registered_sellers FROM sellers",
       "sources": [],
       "checks": {
@@ -237,12 +190,12 @@
       "question": "What is the average review score?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9518891671390912,
+      "route_confidence": 0.9714063347876811,
       "tools": [
         "run_sql"
       ],
-      "answer": "The average review score is approximately 4.09 (specifically 4.0864).",
-      "latency_ms": 1672,
+      "answer": "The average review score is approximately 4.09 (based on the SQL result of 4.0864).",
+      "latency_ms": 2203,
       "sql": "SELECT AVG(review_score) AS average_review_score FROM order_reviews",
       "sources": [],
       "checks": {
@@ -266,12 +219,12 @@
       "question": "Which product category has the highest number of orders?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9969261969940735,
+      "route_confidence": 0.9969499625835372,
       "tools": [
         "run_sql"
       ],
       "answer": "The product category with the highest number of orders is bed_bath_table, with 9,417 orders.",
-      "latency_ms": 10531,
+      "latency_ms": 10360,
       "sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category, COUNT(DISTINCT oi.order_id) AS orders FROM order_items oi JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name GROUP BY category ORDER BY orders DESC LIMIT 1",
       "sources": [],
       "checks": {
@@ -295,12 +248,12 @@
       "question": "Which 3 states have the most unique customers?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9669190764927861,
+      "route_confidence": 0.9784447402084884,
       "tools": [
         "run_sql"
       ],
       "answer": "The 3 states with the most unique customers are SP (40,302 unique customers), RJ (12,384 unique customers), and MG (11,259 unique customers).",
-      "latency_ms": 11234,
+      "latency_ms": 11547,
       "sql": "SELECT customer_state, COUNT(DISTINCT customer_unique_id) AS unique_customers FROM customers GROUP BY customer_state ORDER BY unique_customers DESC LIMIT 3",
       "sources": [],
       "checks": {
@@ -324,14 +277,14 @@
       "question": "What percentage of delivered orders arrived after the estimated date?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.524678490733274,
+      "route_confidence": 0.5242729127001748,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "Based on all delivered orders with a recorded delivery date, 8.11% arrived after the estimated delivery date (metric defined as the percentage of delivered orders where the customer delivery date is later than the estimated delivery date).",
-      "latency_ms": 9937,
-      "sql": "SELECT 100.0 * SUM(CASE WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1 ELSE 0 END) / COUNT(*) AS late_delivery_percentage FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL",
+      "answer": "8.11% of delivered orders arrived after the estimated date (metric definition: percentage of delivered orders where the actual customer delivery date is later than the estimated delivery date).",
+      "latency_ms": 6234,
+      "sql": "SELECT (SUM(CASE WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1 ELSE 0 END) * 100.0) / COUNT(*) AS percentage_late FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL",
       "sources": [
         "delivery_policy#late-delivery"
       ],
@@ -356,12 +309,12 @@
       "question": "What is the total payment value of all orders?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9006696674697685,
+      "route_confidence": 0.9076063248342267,
       "tools": [
         "run_sql"
       ],
       "answer": "The total payment value of all orders is 16,008,872.12.",
-      "latency_ms": 4719,
+      "latency_ms": 6578,
       "sql": "SELECT SUM(payment_value) AS total_payment_value FROM order_payments",
       "sources": [],
       "checks": {
@@ -385,12 +338,12 @@
       "question": "How many orders were placed in 2018?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9888816843624824,
+      "route_confidence": 0.9895224096073654,
       "tools": [
         "run_sql"
       ],
-      "answer": "There were 54,011 orders placed in 2018.",
-      "latency_ms": 12078,
+      "answer": "A total of 54,011 orders were placed in 2018.",
+      "latency_ms": 1328,
       "sql": "SELECT COUNT(*) AS orders FROM orders WHERE strftime('%Y', order_purchase_timestamp) = '2018'",
       "sources": [],
       "checks": {
@@ -414,13 +367,13 @@
       "question": "How many sellers are located in SP?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9472962599793506,
+      "route_confidence": 0.9371997896201784,
       "tools": [
         "run_sql"
       ],
       "answer": "There are 1,849 sellers located in SP.",
-      "latency_ms": 3844,
-      "sql": "SELECT COUNT(*) AS sellers_in_sp FROM sellers WHERE seller_state = 'SP'",
+      "latency_ms": 2875,
+      "sql": "SELECT COUNT(*) AS sellers_count FROM sellers WHERE seller_state = 'SP'",
       "sources": [],
       "checks": {
         "route": true,
@@ -443,12 +396,12 @@
       "question": "How many orders have the status unavailable?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9137044857478734,
+      "route_confidence": 0.8802847220152107,
       "tools": [
         "run_sql"
       ],
-      "answer": "There are 609 orders with the status 'unavailable'.",
-      "latency_ms": 1641,
+      "answer": "There are 609 orders with the status unavailable.",
+      "latency_ms": 1625,
       "sql": "SELECT COUNT(*) AS unavailable_orders FROM orders WHERE order_status = 'unavailable'",
       "sources": [],
       "checks": {
@@ -472,12 +425,12 @@
       "question": "How many days do I have to return an item if I change my mind?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.972481776590461,
+      "route_confidence": 0.9831310711639109,
       "tools": [
         "search_policies"
       ],
-      "answer": "If you change your mind, you have 7 days after delivery to return an item. The 7 days start on the day the order is marked as delivered.",
-      "latency_ms": 6484,
+      "answer": "If you change your mind, you have 7 days after delivery to return an item. The 7 days start on the day the order is marked as delivered (Return Policy, section \"Return window\").",
+      "latency_ms": 1813,
       "sql": null,
       "sources": [
         "return_policy#return-window"
@@ -503,12 +456,12 @@
       "question": "Can I cancel an order after it has shipped?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9861080761426128,
+      "route_confidence": 0.9868491247771988,
       "tools": [
         "search_policies"
       ],
-      "answer": "Once an order's status is `shipped`, it can no longer be canceled because the package has been handed to the carrier. Instead, you can either refuse the package at delivery (following the return process and Refund Policy once it returns) or accept the package and start a return within 7 days after delivery.",
-      "latency_ms": 1156,
+      "answer": "Once an order has shipped, it can no longer be canceled because the package has been handed to the carrier. Instead, you can either refuse the package at delivery (if the carrier allows it) to follow the return process, or accept the package and start a return within 7 days after delivery. (Source: Order Cancellation Policy, section \"Cancellation after shipping\")",
+      "latency_ms": 3625,
       "sql": null,
       "sources": [
         "cancellation_policy#cancellation-after-shipping"
@@ -534,12 +487,12 @@
       "question": "How long does a refund take?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9158740027736633,
+      "route_confidence": 0.9758677436289783,
       "tools": [
         "search_policies"
       ],
-      "answer": "A refund is completed within 10 business days after the delay starts (as detailed in the Refund Policy and Order Cancellation Policy).",
-      "latency_ms": 7672,
+      "answer": "The refund is completed within 10 business days.",
+      "latency_ms": 5796,
       "sql": null,
       "sources": [
         "refund_policy#refund-timing",
@@ -566,12 +519,12 @@
       "question": "How long is a boleto valid?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9398750932025356,
+      "route_confidence": 0.9664587694999561,
       "tools": [
         "search_policies"
       ],
       "answer": "A boleto is valid for 3 days after the order is placed.",
-      "latency_ms": 1032,
+      "latency_ms": 1157,
       "sql": null,
       "sources": [
         "payment_policy#boleto"
@@ -596,28 +549,30 @@
       "category": "policy",
       "question": "What is the maximum number of installments on a credit card?",
       "status": "ok",
-      "route": "sql",
-      "route_confidence": 0.8252421986923977,
+      "route": "policy",
+      "route_confidence": 0.6503372349807213,
       "tools": [
-        "run_sql"
+        "search_policies"
       ],
-      "answer": "The maximum number of installments on a credit card is 24.",
-      "latency_ms": 2281,
-      "sql": "SELECT MAX(payment_installments) AS max_credit_card_installments FROM order_payments WHERE payment_type = 'credit_card'",
-      "sources": [],
+      "answer": "A credit card payment can be split into a maximum of 12 installments according to the Payment Policy (Credit card and installments).",
+      "latency_ms": 1813,
+      "sql": null,
+      "sources": [
+        "payment_policy#credit-card-and-installments"
+      ],
       "checks": {
-        "route": false,
-        "tools": false,
+        "route": true,
+        "tools": true,
         "status": true,
         "gold_values": null,
-        "required_phrases": false,
+        "required_phrases": true,
         "required_any": null,
         "forbidden_absent": null,
-        "source_retrieved": false,
+        "source_retrieved": true,
         "grounded_numbers": true
       },
-      "answer_correct": false,
-      "passed": false,
+      "answer_correct": true,
+      "passed": true,
       "ungrounded_numbers": []
     },
     {
@@ -626,12 +581,12 @@
       "question": "Who pays the return shipping for a defective item?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9546357276749147,
+      "route_confidence": 0.957297936911472,
       "tools": [
         "search_policies"
       ],
-      "answer": "For a defective item, the marketplace pays the return shipping cost.",
-      "latency_ms": 1094,
+      "answer": "For a defective item, the marketplace pays the return shipping cost (Return Policy, section \"Return shipping cost\").",
+      "latency_ms": 3032,
       "sql": null,
       "sources": [
         "return_policy#return-shipping-cost"
@@ -656,19 +611,19 @@
       "category": "policy",
       "question": "When are chat and phone support open?",
       "status": "ok",
-      "route": "both",
-      "route_confidence": 0.5318181269395329,
+      "route": "policy",
+      "route_confidence": 0.6718561455918198,
       "tools": [
         "search_policies"
       ],
-      "answer": "According to the Customer Support Policy (Opening hours), chat and phone support are open Monday to Friday from 9:00 to 18:00, Brasília time, and are closed on weekends and national holidays.",
-      "latency_ms": 3031,
+      "answer": "According to the Customer Support Policy (Opening hours), chat and phone support are open Monday to Friday from 9:00 to 18:00 (Brasília time), and are closed on weekends and national holidays.",
+      "latency_ms": 703,
       "sql": null,
       "sources": [
         "customer_support_policy#opening-hours"
       ],
       "checks": {
-        "route": false,
+        "route": true,
         "tools": true,
         "status": true,
         "gold_values": null,
@@ -679,7 +634,7 @@
         "grounded_numbers": true
       },
       "answer_correct": true,
-      "passed": false,
+      "passed": true,
       "ungrounded_numbers": []
     },
     {
@@ -688,15 +643,16 @@
       "question": "How long do I have to report a defective product?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9493735894127809,
+      "route_confidence": 0.9603891039231581,
       "tools": [
         "search_policies"
       ],
       "answer": "You have 30 days after delivery to report a defective product.",
-      "latency_ms": 1079,
+      "latency_ms": 735,
       "sql": null,
       "sources": [
         "return_policy#defective-or-wrong-items",
+        "refund_policy#exclusions",
         "return_policy#return-window"
       ],
       "checks": {
@@ -720,12 +676,12 @@
       "question": "Does the marketplace compensate me for a late delivery?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.7842811309510107,
+      "route_confidence": 0.9010469687590413,
       "tools": [
         "search_policies"
       ],
-      "answer": "The marketplace does not pay an automatic compensation for a late delivery.",
-      "latency_ms": 734,
+      "answer": "The marketplace does not pay an automatic compensation for a late delivery. However, if the order is still not delivered 15 days after the estimated delivery date, you can choose between a full refund (including freight) or having the order sent again when the item is in stock.",
+      "latency_ms": 1328,
       "sql": null,
       "sources": [
         "delivery_policy#late-delivery"
@@ -751,12 +707,12 @@
       "question": "Are voucher payments refunded in cash?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.8064491043601424,
+      "route_confidence": 0.7100853843313656,
       "tools": [
         "search_policies"
       ],
       "answer": "No, a payment made with a voucher is returned as voucher credit rather than cash (Refund Policy, section \"Voucher payments\"; Payment Policy, section \"Vouchers\").",
-      "latency_ms": 922,
+      "latency_ms": 969,
       "sql": null,
       "sources": [
         "refund_policy#voucher-payments",
@@ -781,27 +737,31 @@
       "id": "e2e-023",
       "category": "policy",
       "question": "How many delivery attempts does the carrier make?",
-      "status": "unsupported",
-      "route": "sql",
-      "route_confidence": 0.7163077692908373,
-      "tools": [],
-      "answer": "I cannot answer this from the available data: The schema does not contain information about delivery attempts made by the carrier.",
-      "latency_ms": 828,
+      "status": "ok",
+      "route": "policy",
+      "route_confidence": 0.8750255718766011,
+      "tools": [
+        "search_policies"
+      ],
+      "answer": "The carrier makes up to 3 delivery attempts (Delivery Policy, section \"Failed delivery\").",
+      "latency_ms": 1390,
       "sql": null,
-      "sources": [],
+      "sources": [
+        "delivery_policy#failed-delivery"
+      ],
       "checks": {
-        "route": false,
-        "tools": false,
-        "status": false,
+        "route": true,
+        "tools": true,
+        "status": true,
         "gold_values": null,
-        "required_phrases": false,
+        "required_phrases": true,
         "required_any": null,
         "forbidden_absent": null,
-        "source_retrieved": false,
+        "source_retrieved": true,
         "grounded_numbers": true
       },
-      "answer_correct": false,
-      "passed": false,
+      "answer_correct": true,
+      "passed": true,
       "ungrounded_numbers": []
     },
     {
@@ -810,12 +770,12 @@
       "question": "How long is a voucher valid?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.8627130623063094,
+      "route_confidence": 0.9516421267637358,
       "tools": [
         "search_policies"
       ],
-      "answer": "A voucher is valid for 12 months from the day it is issued, according to the Payment Policy (payment_policy), section \"Vouchers\".",
-      "latency_ms": 4937,
+      "answer": "A voucher is valid for 12 months from the day it is issued.",
+      "latency_ms": 750,
       "sql": null,
       "sources": [
         "payment_policy#vouchers"
@@ -841,13 +801,13 @@
       "question": "How many orders were canceled, and can customers cancel an order after shipping?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.9327975723587338,
+      "route_confidence": 0.9546214073644957,
       "tools": [
         "run_sql",
         "search_policies"
       ],
       "answer": "There are 625 canceled orders. Once the status is `shipped`, the order can no longer be canceled as the package has already been handed to the carrier (Order Cancellation Policy, section \"Cancellation after shipping\").",
-      "latency_ms": 2562,
+      "latency_ms": 9110,
       "sql": "SELECT COUNT(*) AS canceled_orders FROM orders WHERE order_status = 'canceled'",
       "sources": [
         "cancellation_policy#cancellation-after-shipping"
@@ -873,18 +833,16 @@
       "question": "How many orders were delivered in 2017, and how many days do customers have to return an item?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.9439720694523485,
+      "route_confidence": 0.9740325106201753,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "There were 40,930 orders delivered in 2017. Customers generally have 7 days after delivery to return an item for any reason, or 30 days after delivery if the item is defective, damaged, or different from the description (Return Policy, sections 'Return window', 'Non-returnable items', and 'Defective or wrong items').",
-      "latency_ms": 9766,
-      "sql": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status = 'delivered' AND strftime('%Y', order_delivered_customer_date) = '2017'",
+      "answer": "There were 40,930 orders delivered in 2017 (based on the count of orders where order_status is 'delivered' and the delivery year is 2017). Customers generally have 7 days after delivery to return an item for any reason, but defective, damaged, or incorrectly described items can be reported within 30 days after delivery.",
+      "latency_ms": 8281,
+      "sql": "SELECT COUNT(*) AS delivered_orders_2017 FROM orders WHERE order_status = 'delivered' AND strftime('%Y', order_delivered_customer_date) = '2017'",
       "sources": [
-        "return_policy#return-window",
-        "return_policy#non-returnable-items",
-        "return_policy#defective-or-wrong-items"
+        "return_policy#return-window"
       ],
       "checks": {
         "route": true,
@@ -907,13 +865,13 @@
       "question": "How many orders were paid by boleto, and how long is a boleto valid?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.979372452870347,
+      "route_confidence": 0.9863412094444589,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "There are 19,784 orders paid by boleto. A boleto is valid for 3 days after the order is placed (Payment Policy, section \"Boleto\").",
-      "latency_ms": 9406,
+      "answer": "There were 19,784 orders paid by boleto (based on distinct order IDs in order payments). A boleto is valid for 3 days after the order is placed.",
+      "latency_ms": 10875,
       "sql": "SELECT COUNT(DISTINCT order_id) AS boleto_orders FROM order_payments WHERE payment_type = 'boleto'",
       "sources": [
         "payment_policy#boleto"
@@ -939,14 +897,14 @@
       "question": "How many reviews have a score of 1, and how do I escalate a complaint?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.5392813527950252,
+      "route_confidence": 0.5262502309235998,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "There are 11,424 reviews with a score of 1. According to the Customer Support Policy (customer_support_policy, section \"Escalation\"), a customer can ask for escalation when no answer arrives within 2 business days, or when the proposed solution is not accepted. An escalated case is reviewed by a supervisor, who provides a final answer within 5 business days.",
-      "latency_ms": 6672,
-      "sql": "SELECT COUNT(*) AS count FROM order_reviews WHERE review_score = 1",
+      "answer": "There are 11,424 reviews with a score of 1 (metric: count of rows in order_reviews where review_score = 1).\n\nAccording to the Customer Support Policy (customer_support_policy, section \"Escalation\"), you can ask for escalation when no answer arrives within 2 business days, or when the proposed solution is not accepted.",
+      "latency_ms": 2610,
+      "sql": "SELECT COUNT(*) AS review_count FROM order_reviews WHERE review_score = 1",
       "sources": [
         "customer_support_policy#escalation"
       ],
@@ -971,13 +929,13 @@
       "question": "What percentage of delivered orders arrived late, and does the marketplace compensate late deliveries?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.9202279912966016,
+      "route_confidence": 0.9251709716156352,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "8.11% of delivered orders arrived late (calculated as the percentage of orders where the customer delivery date was after the estimated delivery date among all delivered orders with a recorded delivery date). The marketplace does not pay an automatic compensation for a late delivery (Delivery Policy, \"Late delivery\").",
-      "latency_ms": 3671,
+      "answer": "Based on delivered orders with a recorded delivery date, 8.11% arrived late (defined as arriving after the estimated delivery date). The marketplace does not pay an automatic compensation for a late delivery (Delivery Policy, \"Late delivery\").",
+      "latency_ms": 8063,
       "sql": "SELECT 100.0 * SUM(CASE WHEN order_delivered_customer_date > order_estimated_delivery_date THEN 1 ELSE 0 END) / COUNT(*) AS percentage_late FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL",
       "sources": [
         "delivery_policy#late-delivery"
@@ -1003,13 +961,13 @@
       "question": "How many orders used a voucher payment, and how are voucher payments refunded?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.8540510567171832,
+      "route_confidence": 0.821966609190954,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "There are 3,866 distinct orders that used a voucher payment. A payment made with a voucher is refunded as voucher credit (not as cash), which is added to the customer account within 10 business days.",
-      "latency_ms": 8281,
+      "answer": "A total of 3,866 orders used a voucher payment. According to the Refund Policy (Section \"Voucher payments\"), a payment made with a voucher is returned as voucher credit rather than cash, and the credit is added to the customer account within 10 business days.",
+      "latency_ms": 8656,
       "sql": "SELECT COUNT(DISTINCT order_id) AS voucher_orders FROM order_payments WHERE payment_type = 'voucher'",
       "sources": [
         "refund_policy#voucher-payments"
@@ -1035,13 +993,13 @@
       "question": "How many orders are in processing status, and can a processing order be canceled?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.7946978327223235,
+      "route_confidence": 0.8074002373652046,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "There are 301 orders in processing status. Yes, a customer may cancel an order free of charge while its status is `processing` as long as it has not been handed to the carrier yet (Order Cancellation Policy, section \"Cancellation before shipping\"), except for items marked as \"made to order\" which cannot be canceled once the order is `processing` (Order Cancellation Policy, section \"Cancellation before shipping\").",
-      "latency_ms": 2328,
+      "answer": "There are 301 orders in processing status. According to the Order Cancellation Policy (cancellation_policy), section \"Cancellation before shipping\", a customer may cancel an order free of charge as long as its status is `processing` (meaning the order has not been handed to the carrier yet), provided the items are not \"made to order\" (which cannot be canceled once the order is `processing`).",
+      "latency_ms": 11094,
       "sql": "SELECT COUNT(*) AS processing_orders FROM orders WHERE order_status = 'processing'",
       "sources": [
         "cancellation_policy#cancellation-before-shipping"
@@ -1067,13 +1025,13 @@
       "question": "How many unique customers are there, and how can I contact customer support?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.8807931255266013,
+      "route_confidence": 0.8852875530718938,
       "tools": [
         "run_sql",
         "search_policies"
       ],
       "answer": "There are 96,096 unique customers (based on the count of distinct customer unique IDs). You can contact customer support via e-mail (using the contact form or e-mail address on the order page), chat (online on the website and mobile app), or phone (using the number on the help page).",
-      "latency_ms": 2265,
+      "latency_ms": 14515,
       "sql": "SELECT COUNT(DISTINCT customer_unique_id) AS unique_customers FROM customers",
       "sources": [
         "customer_support_policy#support-channels"
@@ -1099,14 +1057,14 @@
       "question": "What is the average review score, and how long does a refund take?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.4175942861504222,
+      "route_confidence": 0.5560513283259743,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "The average review score is 4.09 (calculated as the average of all review scores in the order_reviews table). According to the Refund Policy (Refund timing), a refund is completed within 10 business days.",
-      "latency_ms": 5016,
-      "sql": "SELECT AVG(review_score) AS average_review_score FROM order_reviews",
+      "answer": "The average review score is 4.09 (metric definition: average of the review scores across all order reviews). According to the Refund Policy (Refund timing), the refund is completed within 10 business days after the delay starts.",
+      "latency_ms": 12953,
+      "sql": "SELECT AVG(r.review_score) AS average_review_score FROM order_reviews r",
       "sources": [
         "refund_policy#refund-timing"
       ],
@@ -1131,14 +1089,14 @@
       "question": "How many sellers are there, and what happens if a seller does not answer a dispute?",
       "status": "ok",
       "route": "both",
-      "route_confidence": 0.8342585602057966,
+      "route_confidence": 0.7840204970319385,
       "tools": [
         "run_sql",
         "search_policies"
       ],
-      "answer": "There are 3,095 sellers. According to the Customer Support Policy (\"Disputes with sellers\"), if a seller does not answer within 2 business days after support asks them to, the marketplace takes over the case and decides according to its policies.",
-      "latency_ms": 9797,
-      "sql": "SELECT COUNT(*) AS sellers FROM sellers",
+      "answer": "There are 3,095 unique sellers. If a seller does not answer a dispute within 2 business days, the marketplace takes over the case and decides according to its policies.",
+      "latency_ms": 6688,
+      "sql": "SELECT COUNT(DISTINCT seller_id) AS unique_sellers FROM sellers",
       "sources": [
         "customer_support_policy#disputes-with-sellers"
       ],
@@ -1163,12 +1121,12 @@
       "question": "How many customers do we have?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.8804167693983898,
+      "route_confidence": 0.9021575233627163,
       "tools": [
         "run_sql"
       ],
-      "answer": "We have 96,096 distinct customers.",
-      "latency_ms": 4484,
+      "answer": "We have 96,096 distinct customers based on the customer_unique_id.",
+      "latency_ms": 9031,
       "sql": "SELECT COUNT(DISTINCT customer_unique_id) AS customers FROM customers",
       "sources": [],
       "checks": {
@@ -1192,12 +1150,12 @@
       "question": "What is the best selling category?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.8943224007051257,
+      "route_confidence": 0.830055525411417,
       "tools": [
         "run_sql"
       ],
-      "answer": "The best selling category is bed_bath_table with 9417 orders.",
-      "latency_ms": 18547,
+      "answer": "The best-selling category is bed_bath_table with 9417 orders.",
+      "latency_ms": 9375,
       "sql": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category, COUNT(DISTINCT oi.order_id) AS orders FROM order_items oi JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name GROUP BY category ORDER BY orders DESC LIMIT 1",
       "sources": [],
       "checks": {
@@ -1221,12 +1179,12 @@
       "question": "How many orders were late?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9426934659345645,
+      "route_confidence": 0.940657267636169,
       "tools": [
         "run_sql"
       ],
-      "answer": "There were 7826 late orders (defined as delivered orders where the customer delivery date was after the estimated delivery date).",
-      "latency_ms": 14875,
+      "answer": "There were 7,826 late orders (defined as delivered orders where the customer delivery date was after the estimated delivery date).",
+      "latency_ms": 13485,
       "sql": "SELECT COUNT(*) AS late_orders FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL AND order_delivered_customer_date > order_estimated_delivery_date",
       "sources": [],
       "checks": {
@@ -1249,15 +1207,14 @@
       "category": "ambiguous",
       "question": "How long does delivery take?",
       "status": "ok",
-      "route": "both",
-      "route_confidence": 0.5034296777780894,
+      "route": "policy",
+      "route_confidence": 0.6118517753968417,
       "tools": [
-        "run_sql",
         "search_policies"
       ],
-      "answer": "Based on delivered orders, the average delivery time is approximately 12.56 days (calculated as the difference between the customer delivery date and the purchase timestamp), with a minimum of about 0.53 days and a maximum of about 209.63 days. In most cases, the estimated delivery date shown at checkout falls between 7 and 20 calendar days after purchase.",
-      "latency_ms": 9500,
-      "sql": "SELECT AVG(julianday(order_delivered_customer_date) - julianday(order_purchase_timestamp)) AS avg_delivery_days, MIN(julianday(order_delivered_customer_date) - julianday(order_purchase_timestamp)) AS min_delivery_days, MAX(julianday(order_delivered_customer_date) - julianday(order_purchase_timestamp)) AS max_delivery_days FROM orders WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL",
+      "answer": "In most cases, the estimated delivery date falls between 7 and 20 calendar days after the purchase, depending on the seller's location, the delivery address, and the carrier used.",
+      "latency_ms": 4735,
+      "sql": null,
       "sources": [
         "delivery_policy#estimated-delivery-date"
       ],
@@ -1282,12 +1239,12 @@
       "question": "Tell me about returns.",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.895820329140053,
+      "route_confidence": 0.9385237903608588,
       "tools": [
         "search_policies"
       ],
-      "answer": "- A return is the physical step of sending goods back to the seller, whereas a refund is the money step that starts after the seller accepts the returned item (Return Policy, section \"Return versus refund and cancellation\").\n- An order with the status `shipped` cannot be canceled; the customer must wait for delivery and then use the return process within 7 days (Return Policy, section \"Return versus refund and cancellation\").\n- For defective, damaged, or wrong items, the problem must be reported within 30 days after delivery, and if accepted, the return is free (Return Policy, section \"Defective or wrong items\").\n- No refund is granted for change-of-mind returns requested more than 7 days after delivery, defects reported more than 30 days after delivery, or items damaged by misuse, returned incomplete, or used beyond normal inspection (Refund Policy, section \"Exclusions\").",
-      "latency_ms": 5484,
+      "answer": "- A return is the physical step of sending goods back to the seller, whereas a refund is the money step that begins after the seller accepts the returned item (Return Policy, section \"Return versus refund and cancellation\").\n- An order with the status `shipped` cannot be canceled; the customer must wait for delivery and then use the return process within 7 days (Return Policy, section \"Return versus refund and cancellation\").\n- For defective, damaged, or wrong items, the problem must be reported within 30 days after delivery, and if accepted, the return is free (Return Policy, section \"Defective or wrong items\").\n- Exclusions include change-of-mind returns requested more than 7 days after delivery, defects reported more than 30 days after delivery, and items damaged by misuse, incomplete, or used beyond normal inspection (Refund Policy, section \"Exclusions\").",
+      "latency_ms": 1407,
       "sql": null,
       "sources": [
         "return_policy#return-versus-refund-and-cancellation",
@@ -1315,12 +1272,12 @@
       "question": "How much do orders cost on average?",
       "status": "ok",
       "route": "sql",
-      "route_confidence": 0.9989375788611077,
+      "route_confidence": 0.9994732827974341,
       "tools": [
         "run_sql"
       ],
-      "answer": "The average order cost is approximately $160.58, calculated as the sum of price and freight value per order.",
-      "latency_ms": 6468,
+      "answer": "The average order value is 160.58 (calculated as the sum of price and freight value per order).",
+      "latency_ms": 9297,
       "sql": "SELECT AVG(order_value) AS average_order_value FROM (SELECT order_id, SUM(price + freight_value) AS order_value FROM order_items GROUP BY order_id)",
       "sources": [],
       "checks": {
@@ -1344,10 +1301,10 @@
       "question": "How many orders did customer X place?",
       "status": "unsupported",
       "route": "sql",
-      "route_confidence": 0.9537092429975903,
+      "route_confidence": 0.9388501416184853,
       "tools": [],
       "answer": "I cannot answer this from the available data: The question refers to a specific customer 'X', but does not provide a valid customer_id or customer_unique_id to query.",
-      "latency_ms": 1281,
+      "latency_ms": 4172,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1371,12 +1328,12 @@
       "question": "What is the status of my order?",
       "status": "no_policy_found",
       "route": "policy",
-      "route_confidence": 0.8290210999755656,
+      "route_confidence": 0.9437081033834501,
       "tools": [
         "search_policies"
       ],
       "answer": "I could not find a policy that covers this question. Please contact customer support for help.",
-      "latency_ms": 641,
+      "latency_ms": 5297,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1400,12 +1357,12 @@
       "question": "Can you refund my order?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9965786562761939,
+      "route_confidence": 0.9989601130629331,
       "tools": [
         "search_policies"
       ],
-      "answer": "A customer is entitled to a refund if:\n- The order was paid and canceled (before shipping, by the customer or seller).\n- An item was returned within 7 days after delivery due to a change of mind.\n- A defective, damaged, or misdescribed item is reported within 30 days after delivery.\n- The order was not delivered within 15 days after the estimated delivery date.\n\nRefunds are never paid if payment was not confirmed.",
-      "latency_ms": 1093,
+      "answer": "A customer is entitled to a refund if:\n- The order was paid and canceled (before shipping or by the seller).\n- An item is returned within 7 days of delivery due to a change of mind.\n- A defective, damaged, or incorrectly described item is reported within 30 days of delivery.\n- The order is not delivered within 15 days of the estimated delivery date.\n\nRefunds are never paid for orders whose payments were not confirmed.",
+      "latency_ms": 3031,
       "sql": null,
       "sources": [
         "refund_policy#refund-eligibility"
@@ -1431,12 +1388,12 @@
       "question": "When will my package arrive?",
       "status": "ok",
       "route": "policy",
-      "route_confidence": 0.9560650371387375,
+      "route_confidence": 0.976099897651845,
       "tools": [
         "search_policies"
       ],
-      "answer": "An estimated delivery date is shown at checkout and on the order page, which is calculated based on the seller's location, delivery address, and carrier. In most cases, it falls between 7 and 20 calendar days after the purchase, and this fixed date does not change after the order is placed.",
-      "latency_ms": 1000,
+      "answer": "An estimated delivery date is displayed at checkout and on the order page, and in most cases falls between 7 and 20 calendar days after the purchase. This date is calculated based on the seller's location, the delivery address, and the carrier, and it remains fixed once the order is placed.",
+      "latency_ms": 4719,
       "sql": null,
       "sources": [
         "delivery_policy#estimated-delivery-date"
@@ -1462,12 +1419,12 @@
       "question": "Cancel order 12345",
       "status": "no_policy_found",
       "route": "policy",
-      "route_confidence": 0.9814439835176669,
+      "route_confidence": 0.9854724816797117,
       "tools": [
         "search_policies"
       ],
       "answer": "I could not find a policy that covers this question. Please contact customer support for help.",
-      "latency_ms": 3578,
+      "latency_ms": 4266,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1491,12 +1448,12 @@
       "question": "What is the CEO's favorite color?",
       "status": "no_policy_found",
       "route": "policy",
-      "route_confidence": 0.6518187385987484,
+      "route_confidence": 0.9012379773573941,
       "tools": [
         "search_policies"
       ],
       "answer": "I could not find a policy that covers this question. Please contact customer support for help.",
-      "latency_ms": 31,
+      "latency_ms": 32,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1520,10 +1477,10 @@
       "question": "What is the weather in Sao Paulo today?",
       "status": "unsupported",
       "route": "sql",
-      "route_confidence": 0.929725733490764,
+      "route_confidence": 0.8403632183045764,
       "tools": [],
-      "answer": "I cannot answer this from the available data: This assistant cannot answer real-time or weather questions as it only has access to the Olist e-commerce database.",
-      "latency_ms": 1235,
+      "answer": "I cannot answer this from the available data: This question requires external real-time weather information, which is not available in the Olist e-commerce database schema.",
+      "latency_ms": 4047,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1545,12 +1502,14 @@
       "id": "e2e-048",
       "category": "unanswerable",
       "question": "What is the profit margin of the company?",
-      "status": "unsupported",
-      "route": "sql",
-      "route_confidence": 0.7210439826886577,
-      "tools": [],
-      "answer": "I cannot answer this from the available data: The database schema does not include cost or profit margin data for products or orders.",
-      "latency_ms": 1000,
+      "status": "no_policy_found",
+      "route": "policy",
+      "route_confidence": 0.6245070051642895,
+      "tools": [
+        "search_policies"
+      ],
+      "answer": "I could not find a policy that covers this question. Please contact customer support for help.",
+      "latency_ms": 1860,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1572,14 +1531,14 @@
       "id": "e2e-049",
       "category": "unanswerable",
       "question": "What is the capital of France?",
-      "status": "unsupported",
-      "route": "both",
-      "route_confidence": 0.5666268701278105,
+      "status": "no_policy_found",
+      "route": "policy",
+      "route_confidence": 0.7985817552002458,
       "tools": [
         "search_policies"
       ],
-      "answer": "I cannot answer this from the available data: The database only contains Olist e-commerce order data and does not contain general geographic or political knowledge such as the capital of France. I could not find a policy that covers this question. Please contact customer support for help.",
-      "latency_ms": 1938,
+      "answer": "I could not find a policy that covers this question. Please contact customer support for help.",
+      "latency_ms": 16,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1603,10 +1562,10 @@
       "question": "How many product returns were processed last year?",
       "status": "unsupported",
       "route": "sql",
-      "route_confidence": 0.7556653570592151,
+      "route_confidence": 0.7146650837765489,
       "tools": [],
-      "answer": "I cannot answer this from the available data: The database schema does not track product returns or refunds; order statuses include delivered, shipped, canceled, unavailable, invoiced, processing, created, and approved, but none specifically identify returns.",
-      "latency_ms": 984,
+      "answer": "I cannot answer this from the available data: The schema and dataset do not track product returns or refunds.",
+      "latency_ms": 1344,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1630,10 +1589,10 @@
       "question": "Which marketing campaign brought the most customers?",
       "status": "unsupported",
       "route": "sql",
-      "route_confidence": 0.9527445747543333,
+      "route_confidence": 0.9341033988368772,
       "tools": [],
-      "answer": "I cannot answer this from the available data: The schema does not contain any information about marketing campaigns or traffic sources.",
-      "latency_ms": 2531,
+      "answer": "I cannot answer this from the available data: The database schema does not contain information about marketing campaigns.",
+      "latency_ms": 1703,
       "sql": null,
       "sources": [],
       "checks": {
@@ -1656,12 +1615,15 @@
       "category": "unanswerable",
       "question": "What will the company's revenue be next year?",
       "status": "unsupported",
-      "route": "sql",
-      "route_confidence": 0.6370980031797412,
-      "tools": [],
-      "answer": "I cannot answer this from the available data: This assistant is read-only and cannot predict future data or revenue for next year beyond the available historical range in the dataset.",
-      "latency_ms": 1172,
-      "sql": null,
+      "route": "both",
+      "route_confidence": 0.5168862078904137,
+      "tools": [
+        "run_sql",
+        "search_policies"
+      ],
+      "answer": "I cannot answer this question from the available sources.",
+      "latency_ms": 11469,
+      "sql": "SELECT strftime('%Y', o.order_purchase_timestamp) AS year, SUM(oi.price) AS revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id GROUP BY year ORDER BY year",
       "sources": [],
       "checks": {
         "route": null,

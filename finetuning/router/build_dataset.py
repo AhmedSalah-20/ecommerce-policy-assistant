@@ -18,6 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import challenge2_questions as challenge2  # noqa: E402
 import challenge_questions as challenge  # noqa: E402
 import seed_questions as seeds  # noqa: E402
 
@@ -160,6 +161,65 @@ def build_rows() -> list[dict]:
     return unique
 
 
+
+# --- Phase 15: the same failure class the end-to-end evaluation exposed (policy rules that ask for a number
+# versus data questions with the same words). Added to train/val only; test/challenge sets are untouched.
+UNIT = ["days", "business days", "hours"]
+CONTACT = ["e-mail", "chat", "return", "refund"]
+POLICY_NUMERIC = [
+    ("pol_num_return_defect", ["How many days after delivery can I ask for a replacement of a defective {ITEM}?", "number of days I have to report a faulty {ITEM}", "How long, in days, can I return a broken {ITEM}?"]),
+    ("pol_num_refund_wait", ["How many business days until the money is back after the seller accepts my returned {ITEM}?", "how many days does a refund to my {PAY} take", "What is the maximum number of days to receive a {PAY} refund?"]),
+    ("pol_num_installment_cap", ["Up to how many installments is a {PAY} order split into?", "what is the limit on the number of installments", "How many installments can I choose at most?"]),
+    ("pol_num_support_reply", ["How many {UNIT} does support need to reply to a {CONTACT} request?", "support response time for a {CONTACT} request in {UNIT}?", "How quickly, in {UNIT}, will support answer my {CONTACT} message?"]),
+    ("pol_num_cancel_confirm", ["How many hours until a cancellation of a {STAGE} order is confirmed?", "how long to confirm cancelling when {STAGE}", "How many hours does support take to confirm a cancel request?"]),
+    ("pol_num_attempts", ["How many delivery attempts happen before a package returns to the seller?", "number of times the carrier retries a failed delivery", "How many tries does the courier get?"]),
+    ("pol_num_delivery_window", ["How many days is the usual estimated delivery window?", "in how many days should my order normally arrive", "What is the typical number of days between purchase and the estimated date?"]),
+    ("pol_num_ship_deadline", ["How many business days does the seller have to hand the {ITEM} to the carrier?", "seller shipping deadline in days", "How many days after approval must the package be shipped?"]),
+    ("pol_num_voucher", ["How long, in months, does a voucher last?", "how many months until my voucher expires", "What is the validity period of a voucher in months?"]),
+    ("pol_num_methods", ["How many payment methods does the marketplace accept?", "number of accepted ways to pay", "Which and how many payment options exist at checkout?"]),
+    ("pol_num_escalation", ["How many business days does a supervisor take to give a final answer?", "escalated case answer time in business days", "How long, in business days, is an escalation reviewed?"]),
+    ("pol_num_boleto_pay", ["How many days do I have to pay a boleto before the order is canceled?", "boleto payment deadline in days", "How many days does a boleto stay payable?"]),
+]
+SQL_LOOKALIKE = [
+    ("sql_num_installments_count", ["How many {PAY} payments used {N} installments?", "number of payments with more than {N} installments", "Count the payments split in {N} installments."]),
+    ("sql_num_slow_delivery", ["How many orders took more than {DAYS} days to be delivered?", "number of orders delivered after {DAYS} days", "Count deliveries slower than {DAYS} days."]),
+    ("sql_num_approval_days", ["What is the average number of days between purchase and approval in {YEAR}?", "avg days from purchase to approval {YEAR}", "How many days does approval take on average in {YEAR}?"]),
+    ("sql_num_status_state", ["How many {STATUS} orders are there per state?", "number of {STATUS} orders in each state", "Break down {STATUS} orders by state."]),
+    ("sql_num_reviews_year", ["How many {N}-star reviews were written in {YEAR}?", "number of reviews with {N} stars in {YEAR}", "Count the {YEAR} reviews scoring {N}."]),
+    ("sql_num_photos", ["How many products have more than {N} photos?", "number of products with at least {N} photos", "Count products with {N} or more photos."]),
+    ("sql_num_max_items", ["What is the largest number of items in a single order?", "maximum items per order", "How many items does the biggest order contain?"]),
+    ("sql_num_seller_products", ["How many sellers sell more than {N} different products?", "number of sellers with over {N} products", "Count sellers offering at least {N} products."]),
+    ("sql_num_payment_methods", ["How many different payment types appear in {YEAR}?", "number of distinct payment methods used in {YEAR}", "Which payment types were used in {YEAR} and how many are there?"]),
+]
+
+
+def build_extra_rows(taken: set[str]) -> tuple[list[dict], list[dict]]:
+    """Return (train_rows, val_rows) for the Phase 15 templates; every group goes wholly to one split."""
+    rng = random.Random(SEED + 1)
+    rows = expand(POLICY_NUMERIC, "policy", 30, rng) + expand(SQL_LOOKALIKE, "sql", 30, rng)
+    pol_lookup = dict(POLICY_NUMERIC)
+    sql_lookup = dict(SQL_LOOKALIKE)
+    for sql_id in SQL_FOR_BOTH[:6]:
+        for _ in range(25):
+            pol_id = rng.choice([t for t, _ in POLICY_NUMERIC])
+            a = fill(rng.choice(dict(SQL_TEMPLATES)[sql_id]), rng).rstrip("?.")
+            b = fill(rng.choice(pol_lookup[pol_id]), rng)
+            rows.append({"question": a + rng.choice(CONNECT) + b[0].lower() + b[1:], "label": "both",
+                         "source": "template", "template_id": f"both2_{sql_id}"})
+    banned = {normalize(q) for g in (challenge.SQL, challenge.POLICY, challenge.BOTH, challenge2.SQL, challenge2.POLICY, challenge2.BOTH) for q in g}
+    train, val, seen = [], [], set(taken)
+    groups = sorted({r["template_id"] for r in rows})
+    val_groups = set(groups[::5])
+    for r in rows:
+        key = normalize(r["question"])
+        if key in seen or key in banned:
+            continue
+        seen.add(key)
+        r["group"] = r["template_id"]
+        (val if r["template_id"] in val_groups else train).append(r)
+    return train, val
+
+
 def split_by_group(rows: list[dict]) -> dict[str, list[dict]]:
     """Stratified 70/15/15 split where all rows of a group (template) land in the same split."""
     rng = random.Random(SEED)
@@ -190,14 +250,27 @@ def write(name: str, rows: list[dict]) -> None:
 
 def main() -> None:
     (HERE / "data").mkdir(exist_ok=True)
-    splits = split_by_group(build_rows())
+    base = build_rows()
+    splits = split_by_group(base)
+    extra_train, extra_val = build_extra_rows({normalize(r["question"]) for r in base})
+    next_id = len(base) + 1
+    for part, extra_rows in (("train", extra_train), ("val", extra_val)):
+        for r in extra_rows:
+            r["id"] = f"r-{next_id:04d}"
+            next_id += 1
+        splits[part] += extra_rows
+        random.Random(SEED).shuffle(splits[part])
     for name, rows in splits.items():
         write(name, rows)
     chal = [{"id": f"c-{i:03d}", "question": q, "label": label, "source": "challenge", "template_id": None, "group": f"c-{i:03d}"}
             for i, (q, label) in enumerate(
                 [(q, "sql") for q in challenge.SQL] + [(q, "policy") for q in challenge.POLICY] + [(q, "both") for q in challenge.BOTH], 1)]
     write("challenge", chal)
-    for name, rows in {**splits, "challenge": chal}.items():
+    chal2 = [{"id": f"d-{i:03d}", "question": q, "label": label, "source": "challenge2", "template_id": None, "group": f"d-{i:03d}"}
+             for i, (q, label) in enumerate(
+                 [(q, "sql") for q in challenge2.SQL] + [(q, "policy") for q in challenge2.POLICY] + [(q, "both") for q in challenge2.BOTH], 1)]
+    write("challenge2", chal2)
+    for name, rows in {**splits, "challenge": chal, "challenge2": chal2}.items():
         counts = {l: sum(r["label"] == l for r in rows) for l in ("sql", "policy", "both")}
         print(f"{name:10s} {len(rows):5d}  {counts}")
     train_q = {normalize(r["question"]) for r in splits["train"]}

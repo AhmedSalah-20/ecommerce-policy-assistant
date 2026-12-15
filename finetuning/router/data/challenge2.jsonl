@@ -1,0 +1,30 @@
+{"id": "d-001", "question": "How many orders were paid in 12 installments?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-001"}
+{"id": "d-002", "question": "How many orders had more than 10 installments?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-002"}
+{"id": "d-003", "question": "How many orders were delivered within 7 days of purchase?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-003"}
+{"id": "d-004", "question": "What is the number of sellers in each state?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-004"}
+{"id": "d-005", "question": "How many boleto payments are there in the data?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-005"}
+{"id": "d-006", "question": "What is the highest number of installments used in any payment?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-006"}
+{"id": "d-007", "question": "How many reviews were left in 2017?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-007"}
+{"id": "d-008", "question": "How many different payment methods appear in the data?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-008"}
+{"id": "d-009", "question": "On average, how many days pass between order approval and shipment to the carrier?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-009"}
+{"id": "d-010", "question": "How many orders were delivered in under 5 days?", "label": "sql", "source": "challenge2", "template_id": null, "group": "d-010"}
+{"id": "d-011", "question": "How many business days does support need to answer an e-mail?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-011"}
+{"id": "d-012", "question": "How many days do I have to report a package that is marked delivered but never arrived?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-012"}
+{"id": "d-013", "question": "What is the minimum amount of each installment?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-013"}
+{"id": "d-014", "question": "How many hours does support take to confirm a cancellation request?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-014"}
+{"id": "d-015", "question": "How many months is a voucher valid?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-015"}
+{"id": "d-016", "question": "How many days does the seller have to ship after the order is approved?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-016"}
+{"id": "d-017", "question": "How many business days does a seller get to answer a dispute?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-017"}
+{"id": "d-018", "question": "After a return is authorized, how many days do I have to ship the item back?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-018"}
+{"id": "d-019", "question": "How many payment methods are accepted at checkout?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-019"}
+{"id": "d-020", "question": "How many days do I have to pay a boleto?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-020"}
+{"id": "d-021", "question": "What is the maximum number of days for a refund to be completed?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-021"}
+{"id": "d-022", "question": "How many times will the carrier try to deliver my package?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-022"}
+{"id": "d-023", "question": "How many business days does a supervisor have to answer an escalated case?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-023"}
+{"id": "d-024", "question": "Up to how many installments can a credit card purchase be split into?", "label": "policy", "source": "challenge2", "template_id": null, "group": "d-024"}
+{"id": "d-025", "question": "How many orders used 12 installments, and what is the installment limit?", "label": "both", "source": "challenge2", "template_id": null, "group": "d-025"}
+{"id": "d-026", "question": "How many orders were delivered late, and how many days do I have to contact support about it?", "label": "both", "source": "challenge2", "template_id": null, "group": "d-026"}
+{"id": "d-027", "question": "How many orders are paid by voucher, and how many months is a voucher valid?", "label": "both", "source": "challenge2", "template_id": null, "group": "d-027"}
+{"id": "d-028", "question": "How many boleto orders exist, and how many days is a boleto valid for?", "label": "both", "source": "challenge2", "template_id": null, "group": "d-028"}
+{"id": "d-029", "question": "How many orders are in shipped status, and how many delivery attempts does the carrier make?", "label": "both", "source": "challenge2", "template_id": null, "group": "d-029"}
+{"id": "d-030", "question": "How many 1-star reviews are there, and how many business days does an escalated case take?", "label": "both", "source": "challenge2", "template_id": null, "group": "d-030"}

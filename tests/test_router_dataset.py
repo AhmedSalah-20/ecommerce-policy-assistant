@@ -38,4 +38,4 @@ def test_no_group_or_question_leaks_between_splits():
 
 def test_dataset_size_is_in_the_planned_range():
     total = sum(len(load(n)) for n in ("train", "val", "test"))
-    assert 900 <= total <= 1500
+    assert 900 <= total <= 1800

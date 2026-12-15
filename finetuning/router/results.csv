@@ -2,3 +2,6 @@ model,seed,lr,batch_size,epochs,best_epoch,val_macro_f1,minutes
 distilbert-base-uncased,1,3e-05,16,5,2,0.9772,1.2
 distilbert-base-uncased,2,3e-05,16,5,3,0.9743,2.3
 distilbert-base-uncased,3,3e-05,16,5,2,1.0000,5.2
+distilbert-base-uncased,1,3e-05,16,5,2,0.9921,2.9
+distilbert-base-uncased,2,3e-05,16,5,4,0.9910,3.4
+distilbert-base-uncased,3,3e-05,16,5,2,1.0000,5.6
