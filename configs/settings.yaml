@@ -5,10 +5,17 @@ app:
 
 database:
   path: data/processed/olist.db
+  schema_catalog: configs/schema_descriptions.yaml
+  max_rows: 100
+  max_rows_cap: 1000
+  timeout_seconds: 5
 
 policy:
   directory: data/policies
+  chunks_path: data/processed/policy_chunks.jsonl
   top_k: 3
+  top_k_cap: 10
+  min_score: 1.0
 
 llm:
   provider: ""
