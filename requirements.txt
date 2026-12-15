@@ -13,3 +13,6 @@ PyYAML==6.0.4
 rank-bm25==0.2.2
 mcp==1.30.0
 sqlglot==30.36.0
+langchain-core==1.9.5
+langchain-anthropic==1.9.1
+langchain-google-genai==4.6.0

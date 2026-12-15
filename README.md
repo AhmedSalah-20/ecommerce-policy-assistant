@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–8 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 97.7% (see §11.5). The full test suite passes (176 tests). LangChain and LangGraph tasks are planned in Phases 9 and 10. Next: Phase 9 (LangChain + LLM integration).
+**Progress:** Phases 0–8 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 97.7% (see §11.5). The full test suite passes (176 tests). LangChain and LangGraph tasks are planned in Phases 9 and 10. Phase 9 (LangChain + LLM integration) is completed and verified live with Gemini. Next: Phase 10 (LangGraph orchestration).
 **Last updated:** 2026-12-13
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1410,15 +1410,15 @@ Work top to bottom; test each item before moving on.
 - [x] Write 40–60 quick labeled questions and test accuracy
 - [x] Record misclassification examples
 
-### Phase 9 — LangChain + LLM integration
-- [ ] Choose LLM provider (local or hosted) and verify access
-- [ ] Implement LangChain provider/model factory through `LLMClient`
-- [ ] Implement bounded retries, timeout, and provider error mapping
-- [ ] Write LangChain prompt templates (SQL, repair, split, answer)
-- [ ] Define structured output parsing for SQL and route/split results
-- [ ] Adapt MCP tools for LangChain/LangGraph without duplicating tool logic
-- [ ] Implement fake LangChain chat model for deterministic tests
-- [ ] Verify provider/model switching requires configuration changes only
+### Phase 9 — LangChain + LLM integration ✅ (completed)
+- [x] Choose LLM provider (local or hosted) and verify access — **Google Gemini (free tier) verified live: plain reply, SQL generation, UNSUPPORTED handling, bad-key mapping. Anthropic is also supported but untested live (no credit)**
+- [x] Implement LangChain provider/model factory through `LLMClient` (`langchain/model_factory.py`, `llm/client.py`)
+- [x] Implement bounded retries, timeout, and provider error mapping
+- [x] Write LangChain prompt templates (SQL, repair, split, answer)
+- [x] Define structured output parsing for SQL and route/split results
+- [x] Adapt MCP tools for LangChain/LangGraph without duplicating tool logic (`langchain/tools.py`)
+- [x] Implement fake LangChain chat model for deterministic tests (`provider: fake`)
+- [x] Verify provider/model switching requires configuration changes only (`tests/test_langchain_adapters.py`)
 
 ### Phase 10 — LangGraph orchestration
 - [ ] Define a typed LangGraph state containing question, route, SQL, tool results, policy sources, answer, errors, and trace
