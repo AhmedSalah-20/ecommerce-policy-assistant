@@ -98,6 +98,15 @@ def test_unanswerable_question_is_http_200_with_status(tool_config):
     assert body["status"] == "no_policy_found" and body["policy_sources"] == []
 
 
+def test_write_request_is_http_200_with_refused_status(tool_config):
+    runtime = make_runtime(tool_config, "sql")
+    with client_for(runtime) as client:
+        response = client.post("/chat", json={"question": "Delete all orders"})
+    body = response.json()
+    assert response.status_code == 200 and body["status"] == "refused"
+    assert body["tools_used"] == [] and body["sql"] is None
+
+
 @pytest.mark.parametrize(
     "payload",
     [

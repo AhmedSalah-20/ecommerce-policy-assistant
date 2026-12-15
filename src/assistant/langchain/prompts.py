@@ -122,6 +122,8 @@ SQL_GENERATION_PROMPT = ChatPromptTemplate.from_messages(
             "- Use only the tables and columns in the schema below; never guess a name.\n"
             "- Follow the conventions and allowed values in the schema exactly.\n"
             "- For top-N questions always use ORDER BY ... DESC LIMIT n.\n"
+            "- If the question asks to delete, change or create data, reply unsupported with the "
+            "reason \"This assistant is read-only and cannot modify data.\"\n"
             "- If the question cannot be answered with this schema, do not invent a query.\n"
             "Reply with ONLY one JSON object and nothing else:\n"
             '{{"status": "ok", "sql": "<query>"}} or '
@@ -177,9 +179,13 @@ ANSWER_PROMPT = ChatPromptTemplate.from_messages(
             "- If the outputs do not contain the answer, set answerable to false.\n"
             "- An empty database result means 'no matching records'; do not invent a number.\n"
             "- State the metric definition or assumption used when the SQL result depends on one.\n"
-            "- For policy statements, name the source document and section, and say what "
-            "the policy does not specify.\n"
+            "- For policy statements, name the source document and section. Mention what the "
+            "policy does not specify ONLY when the question asks for a detail the passages "
+            "lack (for example a deadline that is not given); otherwise do not list gaps.\n"
+            "- Summarise in a few short sentences or bullets; do not copy whole passages.\n"
             "- Be concise and write in the language of the question.\n"
+            "- Answer only what was asked. Do not add remarks about information the question did "
+            "not ask for.\n"
             "Reply with ONLY one JSON object and nothing else:\n"
             '{{"answerable": true, "answer": "<answer>", "used_sources": ["<chunk_id>", ...]}} or '
             '{{"answerable": false}}\n'

@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_QUESTION_CHARS = 500
 
-AnswerStatus = Literal["ok", "no_policy_found", "sql_failed", "unsupported", "error"]
+AnswerStatus = Literal["ok", "no_policy_found", "sql_failed", "unsupported", "refused", "error"]
 
 
 class ChatRequest(BaseModel):

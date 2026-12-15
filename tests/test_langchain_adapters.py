@@ -240,3 +240,46 @@ def test_tools_wrap_the_real_handlers_when_built():
     tools = {tool.name: tool for tool in build_tools(create_tool_handlers())}
     result = tools["run_sql"].invoke({"query": "SELECT COUNT(*) AS n FROM orders WHERE order_status = 'delivered'"})
     assert result["rows"] == [[96478]]
+
+
+def test_temperature_is_passed_to_gemini_but_not_to_anthropic():
+    gemini = create_chat_model(
+        {"provider": "gemini", "model": "m", "api_key": "k", "temperature": 0}
+    )
+    assert gemini.temperature == 0
+    anthropic = create_chat_model(
+        {"provider": "anthropic", "model": "claude-sonnet-5-5", "api_key": "k", "temperature": 0}
+    )
+    assert anthropic.temperature is None
+
+
+GEMINI_429 = (
+    "Error calling model 'gemini-2.5-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. "
+    "{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan "
+    "and billing details. Please retry in 31.7s.', 'status': 'RESOURCE_EXHAUSTED'}}"
+)
+
+
+def test_gemini_quota_error_is_a_rate_limit_not_a_billing_error():
+    error = map_provider_error(ValueError(GEMINI_429))
+    assert isinstance(error, LLMRateLimitError) and not isinstance(error, LLMBillingError)
+    assert error.retry_after == pytest.approx(31.7)
+
+
+def test_retry_hint_in_json_form_is_parsed():
+    error = map_provider_error(ValueError("429 RESOURCE_EXHAUSTED {'retryDelay': '31s'}"))
+    assert error.retry_after == 31.0
+
+
+def test_rate_limit_retry_waits_for_the_providers_hint():
+    client, sleeps = make_client(["ok"], errors=[ValueError(GEMINI_429)])
+    assert client.generate(QUESTION_SPLIT_PROMPT, {"question": "q"}) == "ok"
+    assert sleeps == [pytest.approx(32.7)]
+
+
+def test_rate_limit_with_a_very_long_wait_fails_fast():
+    long_wait = ValueError("429 RESOURCE_EXHAUSTED retry in 300s")
+    client, sleeps = make_client(["ok"], errors=[long_wait])
+    with pytest.raises(LLMRateLimitError):
+        client.generate(QUESTION_SPLIT_PROMPT, {"question": "q"})
+    assert sleeps == []

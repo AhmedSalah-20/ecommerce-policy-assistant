@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from functools import wraps
 from typing import Any, Callable
@@ -16,7 +17,7 @@ from assistant.langchain.prompts import (
     split_parser,
 )
 from assistant.langchain.tools import ToolBackend
-from assistant.llm.client import LLMClient, LLMError, LLMOutputError
+from assistant.llm.client import LLMClient, LLMError, LLMOutputError, LLMRateLimitError
 from assistant.mcp_client.client import MCPToolError
 from assistant.orchestration.models import PolicySource, ToolTrace
 from assistant.orchestration.state import AssistantState
@@ -35,9 +36,25 @@ NO_POLICY_MESSAGE = (
 )
 READ_ONLY_MESSAGE = "I can only run read-only questions about the sales data."
 SQL_FAILED_MESSAGE = "I could not generate a valid query for this question."
+WRITE_REQUEST_MESSAGE = (
+    "This assistant is read-only: it answers questions about the sales data and the policies, "
+    "and it cannot delete, change, or create data."
+)
 SERVICE_ERROR_MESSAGE = "The assistant could not complete the request. Please try again later."
+RATE_LIMIT_MESSAGE = (
+    "The language model is receiving too many requests right now. "
+    "Please wait about a minute and try again."
+)
 
 Update = dict[str, Any]
+
+# An imperative that starts the request ("Delete all orders", "Please drop the table").
+# Questions such as "Can I delete my order?" do not match: they ask about a rule.
+_WRITE_REQUEST = re.compile(
+    r"^\s*(?:please\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?"
+    r"(?:delete|drop|truncate|erase|wipe|remove|insert|update|alter|modify)\b",
+    re.IGNORECASE,
+)
 
 
 def _guard(node: Callable[..., Update]) -> Callable[..., Update]:
@@ -49,7 +66,8 @@ def _guard(node: Callable[..., Update]) -> Callable[..., Update]:
             return node(self, state)
         except (LLMError, MCPToolError) as error:
             logger.error("Node %s failed: %s", node.__name__, error)
-            return {"error_message": SERVICE_ERROR_MESSAGE}
+            message = RATE_LIMIT_MESSAGE if isinstance(error, LLMRateLimitError) else SERVICE_ERROR_MESSAGE
+            return {"error_message": message}
 
     return wrapper
 
@@ -76,6 +94,19 @@ class Nodes:
         self.max_repairs = max_repairs
 
     # -- routing -------------------------------------------------------------------
+    def guard(self, state: AssistantState) -> Update:
+        """Refuse data-modification requests before any LLM or tool call."""
+        if _WRITE_REQUEST.match(state["question"]):
+            return {
+                "refused": True,
+                "route": "sql",
+                "route_confidence": 1.0,
+                "answer": WRITE_REQUEST_MESSAGE,
+                "status": "refused",
+                "warnings": ["Data-modification request refused; no tool was called."],
+            }
+        return {"refused": False}
+
     def route(self, state: AssistantState) -> Update:
         prediction = self.router.predict(state["question"])
         update: Update = {
@@ -208,6 +239,7 @@ class Nodes:
             else:
                 status = "sql_failed"
                 if state.get("sql_error", {}).get("type") == "validation_error":
+                    status = "refused"
                     parts.append(READ_ONLY_MESSAGE)
                 else:
                     parts.append(SQL_FAILED_MESSAGE)
@@ -253,6 +285,9 @@ class Nodes:
         )
 
     # -- conditional edges ---------------------------------------------------------
+    def after_guard(self, state: AssistantState) -> str:
+        return "end" if state.get("refused") else "route"
+
     def after_route(self, state: AssistantState) -> str:
         return {"sql": "sql_generate", "policy": "policy_search", "both": "split"}[state["route"]]
 

@@ -7,12 +7,13 @@ from langgraph.graph import END, START, StateGraph
 from assistant.orchestration.nodes import Nodes
 from assistant.orchestration.state import AssistantState
 
-# Longest legal path: route, split, generate, (execute, repair) x3, policy, compose.
+# Longest legal path: guard, route, split, generate, (execute, repair) x3, policy, compose.
 RECURSION_LIMIT = 20
 
 
 def build_graph(nodes: Nodes):
     graph = StateGraph(AssistantState)
+    graph.add_node("guard", nodes.guard)
     graph.add_node("route", nodes.route)
     graph.add_node("split", nodes.split)
     graph.add_node("sql_generate", nodes.sql_generate)
@@ -21,7 +22,8 @@ def build_graph(nodes: Nodes):
     graph.add_node("policy_search", nodes.policy_search)
     graph.add_node("compose", nodes.compose)
 
-    graph.add_edge(START, "route")
+    graph.add_edge(START, "guard")
+    graph.add_conditional_edges("guard", nodes.after_guard, {"route": "route", "end": END})
     graph.add_conditional_edges(
         "route", nodes.after_route,
         {"sql_generate": "sql_generate", "policy_search": "policy_search", "split": "split"},

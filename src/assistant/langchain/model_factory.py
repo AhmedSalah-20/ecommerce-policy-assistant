@@ -15,6 +15,7 @@ DEFAULT_TIMEOUT_S = 30
 DEFAULT_MAX_TOKENS = 1024
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_BACKOFF_S = 1.0
+DEFAULT_MAX_RETRY_WAIT_S = 40.0
 
 
 def _number(llm_config: dict[str, Any], key: str, default: float, minimum: float) -> float:
@@ -80,8 +81,7 @@ def create_chat_model(llm_config: dict[str, Any]) -> BaseChatModel:
         "max_tokens": max_tokens,
         "max_retries": 0,  # retries are handled once, by LLMClient
     }
-    if has_temperature:
-        kwargs["temperature"] = temperature
+    # claude-sonnet-5-5 rejects non-default temperature values, so it is not passed here.
     return ChatAnthropic(**kwargs)
 
 
@@ -93,4 +93,5 @@ def create_llm_client(config: dict[str, Any] | None = None) -> LLMClient:
         create_chat_model(llm_config),
         max_retries=int(_number(llm_config, "max_retries", DEFAULT_MAX_RETRIES, 0)),
         backoff_seconds=_number(llm_config, "backoff_seconds", DEFAULT_BACKOFF_S, 0),
+        max_retry_wait_seconds=_number(llm_config, "max_retry_wait_seconds", DEFAULT_MAX_RETRY_WAIT_S, 0),
     )

@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–11 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). The full test suite passes (298 tests). Next: Phase 12 (Streamlit frontend).
+**Progress:** Phases 0–12 are completed. Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -958,7 +958,7 @@ Given the user question, output one of `sql`, `policy`, `both`, plus a confidenc
 **Problems found in the first live run, and how they were fixed:**
 - *"What is the cancellation policy?" ranked the `Scope` chunks of other documents first.* Cause: every document is a policy, so the word "policy" matched them all. Fix: `tokenize_query` drops "policy"/"policies" from a query unless nothing else remains; the document-name queries for cancellation, refund, return, delivery, and payment now return the right document in the top 3 (tested).
 - *Off-topic questions ("What is the CEO's favorite color?", "Delete all orders") still listed irrelevant policy sources with status `ok`.* Cause: a BM25 score threshold cannot separate on-topic from off-topic (§7.5). Fix: the answer prompt now returns JSON `{answerable, answer, used_sources}`. If `answerable` is false the assistant abstains with status `unsupported` or `no_policy_found` and lists no sources; otherwise only the sources the answer used are returned. Malformed JSON is retried once.
-- A "Delete all orders" request is never executed: the model either refuses (`unsupported`) or writes a harmless SELECT, and the validator and read-only connection block any write.
+- A request to delete, change, or create data is never executed. A deterministic guard (`guard` node) refuses imperatives such as "Delete all orders" or "Drop the orders table" before any LLM or tool call, with status `refused` and a clear read-only message (Phase 12). Questions that only mention such words ("Can I delete my order?", "How many orders were deleted?") are not refused. If the model nevertheless writes a write statement, the validator refuses it (also `refused`), and the read-only connection blocks any write.
 
 ---
 
@@ -1246,6 +1246,7 @@ ecommerce-policy-assistant/
 │           └── schemas.py         # Pydantic request/response models
 │
 ├── frontend/
+│   ├── api_client.py              # HTTP client for the API (the only code that talks to the backend)
 │   └── streamlit_app.py           # Demo UI calling the FastAPI backend
 │
 ├── finetuning/
@@ -1293,7 +1294,8 @@ ecommerce-policy-assistant/
     ├── test_mcp_client.py         # Sync MCP client: in-memory session + real stdio subprocess
     ├── test_text2sql.py           # Schema prompt, few-shot SQL verified on the real DB
     ├── test_orchestrator.py       # The 8 example questions end to end (scripted LLM, real DB)
-    └── test_api.py                # FastAPI TestClient
+    ├── test_api.py                # FastAPI TestClient
+    └── test_frontend.py           # API client (mock transport) + Streamlit AppTest UI tests
 ```
 
 > **Note:** the project contains **only one** documentation file (`README.md`). Experiment notes belong in this README (§13) and in `finetuning/router/results/`, not in extra Markdown files. Policy documents in `data/policies/` are data, not documentation.
@@ -1341,7 +1343,7 @@ ecommerce-policy-assistant/
 | **9** | LangChain + LLM integration ✅ **(completed)** | Reliable LLM access | Choose provider (local Ollama or hosted); implement `LLMClient` through LangChain; write prompt and structured-output templates; add retries, timeout and error mapping; create a fake chat model | `llm/` + `langchain/` | 0 | LangChain provider/model switching works through config; prompt, structured-output, timeout and fake-model tests pass |
 | **10** | LangGraph orchestration ✅ **(completed)** | End-to-end bounded pipeline | MCP client; LangGraph state and conditional nodes; text-to-SQL repair loop; answer composition; policy "not found"; combined-question splitting; trace objects | `orchestration/` + `text2sql/` + `mcp_client/` | 7, 8, 9 | The compiled graph answers the 8 example questions from §3 with correct tool selection and a bounded, testable flow; no open-ended agent loop remains |
 | **11** | API development ✅ **(completed)** | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
-| **12** | Frontend development | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
+| **12** | Frontend development ✅ **(completed)** | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
 | — | **MVP milestone** | Working assistant | — | End-to-end demo of all three question types | 0–12 | You can demo SQL, policy, combined, and "no answer" questions live |
 | **13** | Fine-tuning experiment | Router experiment | Build dataset (§13.3), R1 baseline, R2 fine-tuning on Colab/Kaggle, evaluate, integrate `model_router.py` behind a config switch | `finetuning/router/` + saved model + metrics | 8 (baseline), MVP running | Test/challenge metrics produced for R0, R1, R2; model loadable by the assistant via config; assistant still works with R0 |
 | **14** | Evaluation | Measure everything | Build evaluation datasets; implement 4 eval scripts; run; error analysis; (optional) retrieval upgrade comparison | `evaluation/` + results | MVP (+13 for router comparison) | Tables for router, SQL, retrieval, e2e saved in `evaluation/results/` |
@@ -1466,14 +1468,14 @@ Work top to bottom; test each item before moving on.
 - [x] Add input validation (length, empty) and error handlers
 - [x] API tests with `TestClient`
 
-### Phase 12 — Frontend
-- [ ] Question input and submit
-- [ ] Answer display
-- [ ] Route + tools used display
-- [ ] SQL display (expandable) and result preview
-- [ ] Policy sources display
-- [ ] Error / "no answer" display
-- [ ] Example-question buttons for the demo
+### Phase 12 — Frontend ✅ (completed)
+- [x] Question input and submit
+- [x] Answer display
+- [x] Route + tools used display
+- [x] SQL display (expandable) and result preview
+- [x] Policy sources display
+- [x] Error / "no answer" display
+- [x] Example-question buttons for the demo
 
 ### ✅ MVP milestone
 - [ ] Demo SQL, policy, combined, and unanswerable questions end to end
@@ -1779,7 +1781,7 @@ Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT sing
 
 | Field | Meaning |
 |---|---|
-| `status` | `ok`, `no_policy_found`, `sql_failed`, `unsupported`, `error` |
+| `status` | `ok`, `no_policy_found`, `sql_failed`, `unsupported`, `refused`, `error` |
 | `sql` | `null` when SQL was not used |
 | `policy_sources` | empty list when policy search was not used or found nothing |
 | `warnings` | e.g., "SQL needed one repair attempt", "Low router confidence, used both tools" |
@@ -1796,7 +1798,7 @@ Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT sing
 - Start the backend with `python run_api.py` (binds to `127.0.0.1:8000`; interactive docs at `/docs`). The MCP server subprocess and the LLM client are created once at start-up and closed at shutdown.
 - **Endpoints:** `GET /health`, `POST /chat`, `GET /schema`, and the optional `GET /policies`. Every response carries an `X-Request-ID` header, and the same `request_id` appears in the body and in the logs.
 - **Validation:** the `question` is trimmed, must be 1–500 characters and contain no control characters; unknown fields are rejected. Invalid input returns the standard `422`.
-- **Errors:** an unanswerable question is a `200` with `status` `unsupported`, `no_policy_found`, or `sql_failed`. A backend or LLM failure returns `503` with `{status: "error", message, request_id}`; an unexpected exception returns `500` with the same shape. Neither contains a stack trace, a file path, or provider details; those go to the log only.
+- **Errors:** an unanswerable question is a `200` with `status` `unsupported`, `refused`, `no_policy_found`, or `sql_failed`. A backend or LLM failure returns `503` with `{status: "error", message, request_id}`; an unexpected exception returns `500` with the same shape. Neither contains a stack trace, a file path, or provider details; those go to the log only.
 - **Degraded start-up:** if the LLM is not configured or the MCP server cannot start, the app still starts; `/health` reports `degraded` with the failing part, and `/chat` returns `503`.
 - `debug: true` adds the tool trace (tool, arguments, outcome, duration) to the `/chat` response.
 - No CORS is enabled: the Streamlit UI calls the API from its own server process, and the API listens on localhost only.
@@ -1852,6 +1854,33 @@ Destructive SQL is blocked by (1) validator allowing only SELECT/CTE-SELECT sing
 - Example-question buttons (one per question type) for smooth demos.
 - Optional: chat history list (client-side only) — the backend is stateless in the MVP.
 - No direct DB access from the UI.
+
+### 21.4 Implementation results (Phase 12, completed)
+
+- **Run it** (two terminals, from the project root, with the virtual environment active):
+  1. `python run_api.py` starts the backend on `127.0.0.1:8000`.
+  2. `streamlit run frontend/streamlit_app.py` opens the UI on `http://localhost:8501`. Set `ASSISTANT_API_URL` if the backend runs elsewhere.
+- `frontend/api_client.py` is the only code that talks to the backend, over HTTP. It maps connection failures, timeouts, `422`, `503`, and `500` responses to readable messages; the UI never shows a traceback.
+- **Answer area:** the status is shown with its own colour (`ok` green; `no_policy_found` and `sql_failed` yellow; `unsupported` blue; `error` red), followed by the answer, the route with its confidence, the response time, and the tools used. Backend warnings (for example "SQL needed repair attempt 1") are listed.
+- **SQL (expandable):** the executed query, a result table, the row count, and a note when the result was truncated or repaired. It appears only when SQL was used.
+- **Policy sources (expandable):** document title, section, chunk ID, relevance score, and a snippet. It appears only when a policy answer relied on a source.
+- **Sidebar:** six example buttons (SQL, SQL, policy, combined, no answer, safety), a backend status check, and a "What data do I have?" panel that lists the tables from `/schema`.
+- Other behaviour: a spinner while waiting, an empty question is not sent, the input is limited to 500 characters, and an optional "Show technical details" checkbox sends `debug=true` and shows the tool trace. Chat history is not kept (the backend is stateless).
+- Verified: 24 tests (mock transport for the client, Streamlit `AppTest` for the page), a run of the real page against the live API with Gemini (625 canceled orders with the policy source shown; the CEO question shown as "cannot be answered"), and a headless start of the real Streamlit server. A manual click-through in a browser has not been done yet.
+
+#### 21.4.1 Findings from the first manual test and their fixes
+
+A manual test in the browser (screenshots) and the API terminal log showed the following; all were fixed in Phase 12.
+
+| Finding | Cause | Fix |
+|---|---|---|
+| "Delete all orders" answered "the schema does not define criteria for order deletion" | The model treated a write request as an unanswerable data question | Deterministic `guard` node: status `refused`, clear read-only message, no LLM or tool call (16 ms); the status is shown with its own banner in the UI |
+| After clicking an example, the input box still showed the previous text | The example button only submitted the question | The button now also fills the input box |
+| Some answers took 14–23 s (normally 1–3 s) | The Gemini free tier allows 15 requests per minute and answers `429 RESOURCE_EXHAUSTED`; a combined question makes up to 4 calls. The client also misclassified that error as "no credit" because the message contains the words "billing details", and its 1–2 s backoff was shorter than the 31 s Google asked for | `429` and `RESOURCE_EXHAUSTED` are now rate-limit errors; the client waits for the provider's "retry in N s" hint (up to `llm.max_retry_wait_seconds`, 40 s), then gives up with a specific message ("too many requests, wait about a minute"); only "credit balance" errors are treated as billing |
+| Combined answers listed "the policy does not specify …" after every point | The prompt asked for gaps on every policy statement | The prompt mentions gaps only when the question asks for a missing detail, and asks for a short summary |
+| The combined answer once returned "cannot be answered" and, on another run, the full answer | The model's output varies between runs; Gemini 2.5 Flash ignores `temperature`, so it cannot be fixed by configuration | Not fixed; to be measured in the end-to-end evaluation (§18.4) |
+
+Known limitation: "Can I delete my order?" returns `no_policy_found`, because the policies use the word "cancel" and BM25 has no synonym handling (§18.3.1).
 
 ---
 
