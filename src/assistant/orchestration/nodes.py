@@ -17,7 +17,7 @@ from assistant.langchain.prompts import (
     split_parser,
 )
 from assistant.langchain.tools import ToolBackend
-from assistant.llm.client import LLMClient, LLMError, LLMOutputError, LLMRateLimitError
+from assistant.llm.client import LLMClient, LLMError, LLMOutputError, LLMRateLimitError, LLMUnavailableError
 from assistant.mcp_client.client import MCPToolError
 from assistant.orchestration.models import PolicySource, ToolTrace
 from assistant.orchestration.state import AssistantState
@@ -46,6 +46,11 @@ RATE_LIMIT_MESSAGE = (
     "Please wait about a minute and try again."
 )
 
+BUSY_MESSAGE = (
+    "The language model is temporarily overloaded (provider side). "
+    "Please try again in a few seconds."
+)
+
 Update = dict[str, Any]
 
 # An imperative that starts the request ("Delete all orders", "Please drop the table").
@@ -69,7 +74,12 @@ def _guard(node: Callable[..., Update]) -> Callable[..., Update]:
             return node(self, state)
         except (LLMError, MCPToolError) as error:
             logger.error("Node %s failed: %s", node.__name__, error)
-            message = RATE_LIMIT_MESSAGE if isinstance(error, LLMRateLimitError) else SERVICE_ERROR_MESSAGE
+            if isinstance(error, LLMRateLimitError):
+                message = RATE_LIMIT_MESSAGE
+            elif isinstance(error, LLMUnavailableError):
+                message = BUSY_MESSAGE
+            else:
+                message = SERVICE_ERROR_MESSAGE
             return {"error_message": message}
 
     return wrapper

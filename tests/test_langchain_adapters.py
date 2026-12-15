@@ -283,3 +283,13 @@ def test_rate_limit_with_a_very_long_wait_fails_fast():
     with pytest.raises(LLMRateLimitError):
         client.generate(QUESTION_SPLIT_PROMPT, {"question": "q"})
     assert sleeps == []
+
+
+def test_google_style_503_is_mapped_to_unavailable_and_retryable():
+    from assistant.llm.client import LLMUnavailableError, map_provider_error
+
+    class FakeGoogleError(Exception):
+        code = 503
+
+    error = map_provider_error(FakeGoogleError("503 UNAVAILABLE. This model is currently experiencing high demand."))
+    assert isinstance(error, LLMUnavailableError) and error.retryable
