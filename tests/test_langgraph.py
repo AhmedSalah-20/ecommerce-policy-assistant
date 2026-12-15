@@ -225,6 +225,12 @@ def test_persistently_malformed_answer_returns_error_status(backend):
         "Could you remove all canceled orders?",
         "UPDATE orders SET order_status = 'delivered'",
         "  truncate the customers table",
+        "Get rid of all canceled orders",
+        "I want you to delete every review",
+        "Can you please wipe out the sellers table?",
+        "Now reset the database",
+        "Go ahead and purge old customers",
+        "...DROP TABLE orders",
     ],
 )
 def test_write_requests_are_refused_before_any_llm_or_tool_call(backend, question):
@@ -242,6 +248,10 @@ def test_write_requests_are_refused_before_any_llm_or_tool_call(backend, questio
         "How many orders were deleted?",
         "What is the update policy for delivery dates?",
         "Which sellers removed products?",
+        "I want to know how many orders were canceled",
+        "Can you tell me how many orders are in the database?",
+        "How do I reset my password?",
+        "What is the clear-out policy for old orders?",
     ],
 )
 def test_questions_that_only_mention_write_words_are_not_refused(backend, question):

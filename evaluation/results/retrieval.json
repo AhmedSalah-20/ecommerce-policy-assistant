@@ -1,0 +1,699 @@
+{
+  "configured_min_score": 0.3,
+  "datasets": {
+    "dev": {
+      "counts": {
+        "answerable": 40,
+        "unanswerable": 8
+      },
+      "without_thesaurus": {
+        "questions": 40,
+        "mrr": 0.7540178571428571,
+        "at_k": {
+          "1": {
+            "precision": 0.625,
+            "recall": 0.6125,
+            "hit": 0.625
+          },
+          "3": {
+            "precision": 0.29166666666666674,
+            "recall": 0.8375,
+            "hit": 0.875
+          },
+          "5": {
+            "precision": 0.1850000000000001,
+            "recall": 0.875,
+            "hit": 0.9
+          }
+        },
+        "misses_outside_top3": [
+          {
+            "id": "ret-015",
+            "question": "How many days do I have to return an item if I changed my mind?",
+            "gold": [
+              "return_policy#return-window"
+            ],
+            "top3": [
+              "return_policy#non-returnable-items",
+              "return_policy#return-shipping-cost",
+              "return_policy#return-conditions"
+            ]
+          },
+          {
+            "id": "ret-018",
+            "question": "What do I get if the item arrives damaged?",
+            "gold": [
+              "return_policy#defective-or-wrong-items"
+            ],
+            "top3": [
+              "customer_support_policy#scope",
+              "refund_policy#refund-versus-cancellation-and-return",
+              "customer_support_policy#escalation"
+            ]
+          },
+          {
+            "id": "ret-021",
+            "question": "How fast do I receive my money back?",
+            "gold": [
+              "refund_policy#refund-timing"
+            ],
+            "top3": [
+              "refund_policy#scope",
+              "customer_support_policy#scope",
+              "refund_policy#refund-versus-cancellation-and-return"
+            ]
+          },
+          {
+            "id": "ret-036",
+            "question": "Who handles an escalated complaint and how long does it take?",
+            "gold": [
+              "customer_support_policy#escalation"
+            ],
+            "top3": [
+              "customer_support_policy#complaint-handling",
+              "customer_support_policy#scope",
+              "cancellation_policy#cancellation-before-shipping"
+            ]
+          },
+          {
+            "id": "ret-040",
+            "question": "How fast does the chat answer?",
+            "gold": [
+              "customer_support_policy#response-times"
+            ],
+            "top3": [
+              "customer_support_policy#support-channels",
+              "customer_support_policy#scope",
+              "customer_support_policy#escalation"
+            ]
+          }
+        ]
+      },
+      "with_thesaurus": {
+        "questions": 40,
+        "mrr": 0.7858630952380953,
+        "at_k": {
+          "1": {
+            "precision": 0.65,
+            "recall": 0.6375,
+            "hit": 0.65
+          },
+          "3": {
+            "precision": 0.30833333333333346,
+            "recall": 0.8875,
+            "hit": 0.925
+          },
+          "5": {
+            "precision": 0.1900000000000001,
+            "recall": 0.9,
+            "hit": 0.925
+          }
+        },
+        "misses_outside_top3": [
+          {
+            "id": "ret-015",
+            "question": "How many days do I have to return an item if I changed my mind?",
+            "gold": [
+              "return_policy#return-window"
+            ],
+            "top3": [
+              "return_policy#non-returnable-items",
+              "return_policy#return-shipping-cost",
+              "return_policy#return-conditions"
+            ]
+          },
+          {
+            "id": "ret-021",
+            "question": "How fast do I receive my money back?",
+            "gold": [
+              "refund_policy#refund-timing"
+            ],
+            "top3": [
+              "refund_policy#scope",
+              "refund_policy#refund-versus-cancellation-and-return",
+              "customer_support_policy#scope"
+            ]
+          },
+          {
+            "id": "ret-040",
+            "question": "How fast does the chat answer?",
+            "gold": [
+              "customer_support_policy#response-times"
+            ],
+            "top3": [
+              "customer_support_policy#support-channels",
+              "customer_support_policy#scope",
+              "customer_support_policy#escalation"
+            ]
+          }
+        ]
+      },
+      "configured": {
+        "threshold": 0.3,
+        "false_rejection_rate": 0.0,
+        "hit_at_3": 0.925,
+        "no_answer_accuracy": 0.5
+      },
+      "sweep": [
+        {
+          "threshold": 0.1,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.925,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 0.3,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.925,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 0.5,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.925,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 1.0,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.925,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 1.5,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.925,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 2.0,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.925,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 3.0,
+          "false_rejection_rate": 0.025,
+          "hit_at_3": 0.875,
+          "no_answer_accuracy": 0.625
+        },
+        {
+          "threshold": 4.0,
+          "false_rejection_rate": 0.05,
+          "hit_at_3": 0.825,
+          "no_answer_accuracy": 0.625
+        },
+        {
+          "threshold": 5.0,
+          "false_rejection_rate": 0.125,
+          "hit_at_3": 0.75,
+          "no_answer_accuracy": 0.75
+        }
+      ],
+      "semantic": {
+        "questions": 40,
+        "mrr": 0.9458333333333334,
+        "at_k": {
+          "1": {
+            "precision": 0.9,
+            "recall": 0.875,
+            "hit": 0.9
+          },
+          "3": {
+            "precision": 0.35000000000000014,
+            "recall": 0.9875,
+            "hit": 1.0
+          },
+          "5": {
+            "precision": 0.2100000000000001,
+            "recall": 0.9875,
+            "hit": 1.0
+          }
+        },
+        "misses_outside_top3": []
+      },
+      "semantic_sweep": [
+        {
+          "threshold": 0.4,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 1.0,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 0.45,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 1.0,
+          "no_answer_accuracy": 0.25
+        },
+        {
+          "threshold": 0.5,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 1.0,
+          "no_answer_accuracy": 0.375
+        },
+        {
+          "threshold": 0.55,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 1.0,
+          "no_answer_accuracy": 0.375
+        },
+        {
+          "threshold": 0.6,
+          "false_rejection_rate": 0.025,
+          "hit_at_3": 0.975,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 0.65,
+          "false_rejection_rate": 0.05,
+          "hit_at_3": 0.95,
+          "no_answer_accuracy": 0.75
+        },
+        {
+          "threshold": 0.7,
+          "false_rejection_rate": 0.1,
+          "hit_at_3": 0.9,
+          "no_answer_accuracy": 0.75
+        }
+      ]
+    },
+    "heldout": {
+      "counts": {
+        "answerable": 24,
+        "unanswerable": 6
+      },
+      "without_thesaurus": {
+        "questions": 24,
+        "mrr": 0.3848214285714286,
+        "at_k": {
+          "1": {
+            "precision": 0.20833333333333334,
+            "recall": 0.1875,
+            "hit": 0.20833333333333334
+          },
+          "3": {
+            "precision": 0.16666666666666666,
+            "recall": 0.4791666666666667,
+            "hit": 0.5
+          },
+          "5": {
+            "precision": 0.11666666666666668,
+            "recall": 0.5625,
+            "hit": 0.5833333333333334
+          }
+        },
+        "misses_outside_top3": [
+          {
+            "id": "held-001",
+            "question": "Can I get my money back if I cancel?",
+            "gold": [
+              "cancellation_policy#refund-after-cancellation",
+              "refund_policy#refund-eligibility"
+            ],
+            "top3": [
+              "refund_policy#refund-versus-cancellation-and-return",
+              "refund_policy#scope",
+              "delivery_policy#scope"
+            ]
+          },
+          {
+            "id": "held-002",
+            "question": "How long will it take to be reimbursed?",
+            "gold": [
+              "refund_policy#refund-timing"
+            ],
+            "top3": [
+              "cancellation_policy#cancellation-before-shipping",
+              "delivery_policy#tracking",
+              "customer_support_policy#disputes-with-sellers"
+            ]
+          },
+          {
+            "id": "held-003",
+            "question": "The product I got is broken, what are my options?",
+            "gold": [
+              "return_policy#defective-or-wrong-items"
+            ],
+            "top3": [
+              "return_policy#non-returnable-items",
+              "cancellation_policy#cancellation-after-shipping",
+              "cancellation_policy#seller-initiated-cancellation"
+            ]
+          },
+          {
+            "id": "held-004",
+            "question": "I received the wrong item",
+            "gold": [
+              "return_policy#defective-or-wrong-items"
+            ],
+            "top3": [
+              "return_policy#return-conditions",
+              "delivery_policy#failed-delivery",
+              "return_policy#non-returnable-items"
+            ]
+          },
+          {
+            "id": "held-006",
+            "question": "Is it possible to stop an order that is already on its way?",
+            "gold": [
+              "cancellation_policy#cancellation-after-shipping"
+            ],
+            "top3": [
+              "refund_policy#refund-versus-cancellation-and-return",
+              "cancellation_policy#refund-after-cancellation",
+              "return_policy#return-conditions"
+            ]
+          },
+          {
+            "id": "held-007",
+            "question": "Which cards can I use to pay?",
+            "gold": [
+              "payment_policy#accepted-payment-methods"
+            ],
+            "top3": [
+              "payment_policy#scope",
+              "cancellation_policy#exceptions",
+              "refund_policy#refund-versus-cancellation-and-return"
+            ]
+          },
+          {
+            "id": "held-010",
+            "question": "Can I send something back because I don't like it?",
+            "gold": [
+              "return_policy#return-window"
+            ],
+            "top3": [
+              "delivery_policy#failed-delivery",
+              "refund_policy#refund-eligibility",
+              "refund_policy#refund-versus-cancellation-and-return"
+            ]
+          },
+          {
+            "id": "held-012",
+            "question": "Can I return a cake I bought?",
+            "gold": [
+              "return_policy#non-returnable-items"
+            ],
+            "top3": [
+              "return_policy#return-versus-refund-and-cancellation",
+              "return_policy#return-process",
+              "return_policy#return-shipping-cost"
+            ]
+          },
+          {
+            "id": "held-013",
+            "question": "When will I get my parcel?",
+            "gold": [
+              "delivery_policy#estimated-delivery-date"
+            ],
+            "top3": [
+              "customer_support_policy#scope",
+              "refund_policy#refund-versus-cancellation-and-return"
+            ]
+          },
+          {
+            "id": "held-015",
+            "question": "My package is delayed, will I be compensated?",
+            "gold": [
+              "delivery_policy#late-delivery"
+            ],
+            "top3": [
+              "refund_policy#refund-timing",
+              "delivery_policy#orders-with-several-sellers",
+              "delivery_policy#tracking"
+            ]
+          },
+          {
+            "id": "held-016",
+            "question": "The courier could not find my house",
+            "gold": [
+              "delivery_policy#failed-delivery"
+            ],
+            "top3": [
+              "refund_policy#refund-amount",
+              "delivery_policy#delivered-but-not-received",
+              "payment_policy#boleto"
+            ]
+          },
+          {
+            "id": "held-018",
+            "question": "I want to speak with someone from the company",
+            "gold": [
+              "customer_support_policy#support-channels"
+            ],
+            "top3": []
+          }
+        ]
+      },
+      "with_thesaurus": {
+        "questions": 24,
+        "mrr": 0.5595238095238095,
+        "at_k": {
+          "1": {
+            "precision": 0.375,
+            "recall": 0.3541666666666667,
+            "hit": 0.375
+          },
+          "3": {
+            "precision": 0.24999999999999997,
+            "recall": 0.7083333333333334,
+            "hit": 0.7083333333333334
+          },
+          "5": {
+            "precision": 0.15000000000000002,
+            "recall": 0.7083333333333334,
+            "hit": 0.7083333333333334
+          }
+        },
+        "misses_outside_top3": [
+          {
+            "id": "held-001",
+            "question": "Can I get my money back if I cancel?",
+            "gold": [
+              "cancellation_policy#refund-after-cancellation",
+              "refund_policy#refund-eligibility"
+            ],
+            "top3": [
+              "refund_policy#refund-versus-cancellation-and-return",
+              "refund_policy#scope",
+              "customer_support_policy#scope"
+            ]
+          },
+          {
+            "id": "held-002",
+            "question": "How long will it take to be reimbursed?",
+            "gold": [
+              "refund_policy#refund-timing"
+            ],
+            "top3": [
+              "cancellation_policy#cancellation-before-shipping",
+              "delivery_policy#tracking",
+              "customer_support_policy#disputes-with-sellers"
+            ]
+          },
+          {
+            "id": "held-007",
+            "question": "Which cards can I use to pay?",
+            "gold": [
+              "payment_policy#accepted-payment-methods"
+            ],
+            "top3": [
+              "payment_policy#scope",
+              "cancellation_policy#exceptions",
+              "refund_policy#refund-versus-cancellation-and-return"
+            ]
+          },
+          {
+            "id": "held-010",
+            "question": "Can I send something back because I don't like it?",
+            "gold": [
+              "return_policy#return-window"
+            ],
+            "top3": [
+              "delivery_policy#failed-delivery",
+              "return_policy#return-shipping-cost",
+              "refund_policy#refund-versus-cancellation-and-return"
+            ]
+          },
+          {
+            "id": "held-012",
+            "question": "Can I return a cake I bought?",
+            "gold": [
+              "return_policy#non-returnable-items"
+            ],
+            "top3": [
+              "return_policy#return-versus-refund-and-cancellation",
+              "return_policy#return-process",
+              "return_policy#return-shipping-cost"
+            ]
+          },
+          {
+            "id": "held-013",
+            "question": "When will I get my parcel?",
+            "gold": [
+              "delivery_policy#estimated-delivery-date"
+            ],
+            "top3": [
+              "customer_support_policy#scope",
+              "refund_policy#refund-versus-cancellation-and-return",
+              "delivery_policy#orders-with-several-sellers"
+            ]
+          },
+          {
+            "id": "held-016",
+            "question": "The courier could not find my house",
+            "gold": [
+              "delivery_policy#failed-delivery"
+            ],
+            "top3": [
+              "delivery_policy#estimated-delivery-date",
+              "cancellation_policy#cancellation-after-shipping",
+              "delivery_policy#delivered-but-not-received"
+            ]
+          }
+        ]
+      },
+      "configured": {
+        "threshold": 0.3,
+        "false_rejection_rate": 0.0,
+        "hit_at_3": 0.7083333333333334,
+        "no_answer_accuracy": 0.0
+      },
+      "sweep": [
+        {
+          "threshold": 0.1,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.7083333333333334,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 0.3,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.7083333333333334,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 0.5,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.7083333333333334,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 1.0,
+          "false_rejection_rate": 0.041666666666666664,
+          "hit_at_3": 0.6666666666666666,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 1.5,
+          "false_rejection_rate": 0.08333333333333333,
+          "hit_at_3": 0.6666666666666666,
+          "no_answer_accuracy": 0.16666666666666666
+        },
+        {
+          "threshold": 2.0,
+          "false_rejection_rate": 0.125,
+          "hit_at_3": 0.625,
+          "no_answer_accuracy": 0.16666666666666666
+        },
+        {
+          "threshold": 3.0,
+          "false_rejection_rate": 0.16666666666666666,
+          "hit_at_3": 0.625,
+          "no_answer_accuracy": 0.3333333333333333
+        },
+        {
+          "threshold": 4.0,
+          "false_rejection_rate": 0.2916666666666667,
+          "hit_at_3": 0.5416666666666666,
+          "no_answer_accuracy": 0.6666666666666666
+        },
+        {
+          "threshold": 5.0,
+          "false_rejection_rate": 0.5416666666666666,
+          "hit_at_3": 0.4166666666666667,
+          "no_answer_accuracy": 0.8333333333333334
+        }
+      ],
+      "semantic": {
+        "questions": 24,
+        "mrr": 0.8888888888888888,
+        "at_k": {
+          "1": {
+            "precision": 0.8333333333333334,
+            "recall": 0.7916666666666666,
+            "hit": 0.8333333333333334
+          },
+          "3": {
+            "precision": 0.3194444444444443,
+            "recall": 0.9166666666666666,
+            "hit": 0.9583333333333334
+          },
+          "5": {
+            "precision": 0.19166666666666674,
+            "recall": 0.9166666666666666,
+            "hit": 0.9583333333333334
+          }
+        },
+        "misses_outside_top3": [
+          {
+            "id": "held-010",
+            "question": "Can I send something back because I don't like it?",
+            "gold": [
+              "return_policy#return-window"
+            ],
+            "top3": [
+              "return_policy#non-returnable-items",
+              "cancellation_policy#cancellation-after-shipping",
+              "return_policy#scope"
+            ]
+          }
+        ]
+      },
+      "semantic_sweep": [
+        {
+          "threshold": 0.4,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.9583333333333334,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 0.45,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.9583333333333334,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 0.5,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.9583333333333334,
+          "no_answer_accuracy": 0.0
+        },
+        {
+          "threshold": 0.55,
+          "false_rejection_rate": 0.0,
+          "hit_at_3": 0.9583333333333334,
+          "no_answer_accuracy": 0.16666666666666666
+        },
+        {
+          "threshold": 0.6,
+          "false_rejection_rate": 0.041666666666666664,
+          "hit_at_3": 0.9166666666666666,
+          "no_answer_accuracy": 0.5
+        },
+        {
+          "threshold": 0.65,
+          "false_rejection_rate": 0.125,
+          "hit_at_3": 0.7916666666666666,
+          "no_answer_accuracy": 0.8333333333333334
+        },
+        {
+          "threshold": 0.7,
+          "false_rejection_rate": 0.4166666666666667,
+          "hit_at_3": 0.5416666666666666,
+          "no_answer_accuracy": 1.0
+        }
+      ]
+    }
+  }
+}

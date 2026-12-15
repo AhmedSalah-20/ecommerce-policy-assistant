@@ -34,14 +34,40 @@ def build_index(
     return len(chunks)
 
 
+def build_embeddings(chunks_path: Path = DEFAULT_OUTPUT) -> Path:
+    """Embed the chunks once (downloads the model on first use) and store them."""
+    from assistant.retrieval.chunker import PolicyChunk
+    from assistant.retrieval.semantic_retriever import (
+        DEFAULT_EMBEDDINGS_PATH,
+        FastEmbedEmbedder,
+        save_embeddings,
+    )
+
+    chunks = [
+        PolicyChunk.from_dict(json.loads(line))
+        for line in Path(chunks_path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    save_embeddings(DEFAULT_EMBEDDINGS_PATH, chunks, FastEmbedEmbedder())
+    return DEFAULT_EMBEDDINGS_PATH
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the policy chunk JSONL file.")
+    parser.add_argument(
+        "--skip-embeddings", action="store_true", help="do not build the semantic embeddings"
+    )
     parser.add_argument("--policies-dir", type=Path, default=DEFAULT_POLICIES_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
 
     chunk_count = build_index(args.policies_dir, args.output)
     print(f"Wrote {chunk_count} policy chunks to {args.output}")
+    if not args.skip_embeddings:
+        try:
+            print(f"Wrote embeddings to {build_embeddings(args.output)}")
+        except Exception as error:  # the BM25 retriever still works without them
+            print(f"Embeddings not built ({error}); the BM25 retriever remains available.")
     return 0
 
 

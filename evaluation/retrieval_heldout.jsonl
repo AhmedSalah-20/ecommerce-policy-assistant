@@ -1,0 +1,30 @@
+{"id": "held-001", "question": "Can I get my money back if I cancel?", "relevant_chunk_ids": ["refund_policy#refund-eligibility", "cancellation_policy#refund-after-cancellation"], "evidence": "canceled"}
+{"id": "held-002", "question": "How long will it take to be reimbursed?", "relevant_chunk_ids": ["refund_policy#refund-timing"], "evidence": "10 business days"}
+{"id": "held-003", "question": "The product I got is broken, what are my options?", "relevant_chunk_ids": ["return_policy#defective-or-wrong-items"], "evidence": "replacement"}
+{"id": "held-004", "question": "I received the wrong item", "relevant_chunk_ids": ["return_policy#defective-or-wrong-items"], "evidence": "different from the description"}
+{"id": "held-005", "question": "Can I remove my order before it ships?", "relevant_chunk_ids": ["cancellation_policy#cancellation-before-shipping"], "evidence": "free of charge"}
+{"id": "held-006", "question": "Is it possible to stop an order that is already on its way?", "relevant_chunk_ids": ["cancellation_policy#cancellation-after-shipping"], "evidence": "no longer be canceled"}
+{"id": "held-007", "question": "Which cards can I use to pay?", "relevant_chunk_ids": ["payment_policy#accepted-payment-methods"], "evidence": "credit card"}
+{"id": "held-008", "question": "How many monthly payments can I make on my card?", "relevant_chunk_ids": ["payment_policy#credit-card-and-installments"], "evidence": "12 installments"}
+{"id": "held-009", "question": "My bank slip expired, what now?", "relevant_chunk_ids": ["payment_policy#boleto"], "evidence": "valid for 3 days"}
+{"id": "held-010", "question": "Can I send something back because I don't like it?", "relevant_chunk_ids": ["return_policy#return-window"], "evidence": "any reason"}
+{"id": "held-011", "question": "What does it cost to ship the item back to the seller?", "relevant_chunk_ids": ["return_policy#return-shipping-cost"], "evidence": "customer pays the cost"}
+{"id": "held-012", "question": "Can I return a cake I bought?", "relevant_chunk_ids": ["return_policy#non-returnable-items"], "evidence": "perishable"}
+{"id": "held-013", "question": "When will I get my parcel?", "relevant_chunk_ids": ["delivery_policy#estimated-delivery-date"], "evidence": "estimated delivery date"}
+{"id": "held-014", "question": "Where can I see where my package is?", "relevant_chunk_ids": ["delivery_policy#tracking"], "evidence": "tracking code"}
+{"id": "held-015", "question": "My package is delayed, will I be compensated?", "relevant_chunk_ids": ["delivery_policy#late-delivery"], "evidence": "automatic compensation"}
+{"id": "held-016", "question": "The courier could not find my house", "relevant_chunk_ids": ["delivery_policy#failed-delivery"], "evidence": "3 delivery attempts"}
+{"id": "held-017", "question": "I moved, can I give a new address for my order?", "relevant_chunk_ids": ["delivery_policy#address-changes"], "evidence": "address can be changed"}
+{"id": "held-018", "question": "I want to speak with someone from the company", "relevant_chunk_ids": ["customer_support_policy#support-channels"], "evidence": "chat"}
+{"id": "held-019", "question": "At what hours can I call you?", "relevant_chunk_ids": ["customer_support_policy#opening-hours"], "evidence": "monday to friday"}
+{"id": "held-020", "question": "I am unhappy with the answer I got, who can I complain to?", "relevant_chunk_ids": ["customer_support_policy#escalation", "customer_support_policy#complaint-handling"], "evidence": "supervisor"}
+{"id": "held-021", "question": "Do you ask for my card number by phone?", "relevant_chunk_ids": ["payment_policy#payment-security"], "evidence": "never asks for a card number"}
+{"id": "held-022", "question": "What if I paid with a gift voucher, how do I get refunded?", "relevant_chunk_ids": ["refund_policy#voucher-payments"], "evidence": "voucher credit"}
+{"id": "held-023", "question": "Does the refund include delivery fees?", "relevant_chunk_ids": ["refund_policy#refund-amount"], "evidence": "freight"}
+{"id": "held-024", "question": "Why were my items shipped separately by different sellers?", "relevant_chunk_ids": ["delivery_policy#orders-with-several-sellers"], "evidence": "separate packages"}
+{"id": "held-025", "question": "Do you sell gift cards?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "held-026", "question": "What is the price of the most expensive product?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "held-027", "question": "How do I become a seller on the marketplace?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "held-028", "question": "Tell me about the history of the company", "relevant_chunk_ids": [], "evidence": null}
+{"id": "held-029", "question": "How many customers are from Sao Paulo?", "relevant_chunk_ids": [], "evidence": null}
+{"id": "held-030", "question": "Which seller has the best reviews?", "relevant_chunk_ids": [], "evidence": null}

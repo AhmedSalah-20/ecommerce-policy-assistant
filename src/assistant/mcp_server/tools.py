@@ -17,7 +17,9 @@ from assistant.database.schema_catalog import (
     load_schema_catalog,
     merge_schema_catalog,
 )
-from assistant.retrieval.bm25_retriever import BM25Retriever, MAX_TOP_K
+from assistant.retrieval.base import Retriever
+from assistant.retrieval.bm25_retriever import MAX_TOP_K
+from assistant.retrieval.factory import create_retriever
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +44,7 @@ class ToolHandlers:
         self,
         db_path: Path,
         catalog_path: Path,
-        retriever: BM25Retriever,
+        retriever: Retriever,
         default_max_rows: int,
         max_rows_cap: int,
         timeout_seconds: float,
@@ -195,10 +197,7 @@ def create_tool_handlers(config: dict[str, Any] | None = None) -> ToolHandlers:
         top_k_cap,
     )
 
-    retriever = BM25Retriever.from_jsonl(
-        chunks_path,
-        min_score=policy_config.get("min_score", 1.0),
-    )
+    retriever = create_retriever(policy_config, chunks_path)
     catalog = load_schema_catalog(catalog_path)
     merge_schema_catalog(catalog, introspect_schema(db_path))
 

@@ -18,6 +18,8 @@ from assistant.config import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
+START_TIMEOUT_S = 180.0  # the first start may download the embedding model
+
 SessionFactory = Callable[[], AbstractAsyncContextManager[ClientSession]]
 
 
@@ -109,7 +111,7 @@ class MCPToolClient:
                 target=self._run, args=(ready, failure), name="mcp-client", daemon=True
             )
             self._thread.start()
-            if not ready.wait(self._timeout_s) or failure:
+            if not ready.wait(max(self._timeout_s, START_TIMEOUT_S)) or failure:
                 self._shutdown_loop()
                 raise MCPToolError(f"Could not start the MCP server: {failure[0] if failure else 'timeout'}")
         return self

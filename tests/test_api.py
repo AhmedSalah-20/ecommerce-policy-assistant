@@ -230,3 +230,21 @@ def test_build_runtime_survives_missing_llm_configuration():
             assert client.get("/health").json()["mcp_server"] == "ok"
     finally:
         runtime.close()
+
+
+def test_concurrent_chat_requests_each_get_their_own_answer(tool_config):
+    """Several simultaneous /chat calls must not mix up answers or crash the shared runtime."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    count = 6
+    runtime = make_runtime(
+        tool_config, "sql",
+        sql=[ok("SELECT COUNT(*) AS n FROM orders")] * count,
+        answer=[answered("There are some orders.")] * count,
+    )
+    with client_for(runtime) as client:
+        with ThreadPoolExecutor(max_workers=count) as pool:
+            responses = list(pool.map(lambda i: client.post("/chat", json={"question": f"How many orders {i}?"}), range(count)))
+    assert [r.status_code for r in responses] == [200] * count
+    assert all(r.json()["status"] == "ok" for r in responses)
+    assert len({r.json()["request_id"] for r in responses}) == count

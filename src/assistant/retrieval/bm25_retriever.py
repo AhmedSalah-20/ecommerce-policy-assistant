@@ -52,9 +52,37 @@ _TOKEN_ALIASES = {
 _GENERIC_QUERY_WORDS = frozenset({"policy", "policies"})
 
 
-def tokenize_query(text: str) -> list[str]:
+# Policy-domain thesaurus: everyday wording -> the words the policies use. Extra terms are
+# appended to the query, so the original words still count.
+_QUERY_EXPANSIONS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern, re.IGNORECASE), extra)
+    for pattern, extra in (
+        (r"\bmoney back\b|\breimburs\w*|\bget my money\b|\bpaid back\b", "refund"),
+        (r"\b(?:broken|faulty|defect\w*|damag\w*|not working|stopped working)\b", "defective damaged replacement"),
+        (r"\bwrong (?:item|product)\b|\bnot what i ordered\b", "different description defective"),
+        (r"\b(?:delete|remove|stop|undo|abort)\b", "cancel"),
+        (r"\bsend(?:ing)? \w*\s?back\b|\bgive back\b", "return"),
+        (r"\b(?:parcel|shipment)\b", "package"),
+        (r"\bcourier\b", "carrier"),
+        (r"\b(?:delay\w*|arrive late)\b", "late delivery"),
+        (r"\b(?:contact|call|phone|speak|talk|reach)\b", "support"),
+        (r"\b(?:complain\w*|unhappy|dissatisfied)\b", "complaint escalation"),
+        (r"\bbank slip\b", "boleto"),
+        (r"\b(?:delivery|shipping) (?:fees?|costs?)\b", "freight"),
+        (r"\b(?:monthly payments?|instal+ments?)\b", "installments"),
+    )
+)
+
+
+def expand_query(text: str) -> str:
+    """Append policy wording for everyday phrases, e.g. 'money back' -> 'refund'."""
+    extras = [extra for pattern, extra in _QUERY_EXPANSIONS if pattern.search(text)]
+    return " ".join([text, *extras])
+
+
+def tokenize_query(text: str, expand: bool = True) -> list[str]:
     """Tokenize a query, dropping generic words unless they are all the query contains."""
-    tokens = tokenize(text)
+    tokens = tokenize(expand_query(text) if expand else text)
     specific = [token for token in tokens if token not in _GENERIC_QUERY_WORDS]
     return specific or tokens
 
@@ -95,6 +123,7 @@ class BM25Retriever:
         self,
         chunks: list[PolicyChunk],
         min_score: float = DEFAULT_MIN_SCORE,
+        expand_queries: bool = True,
     ) -> None:
         if not chunks:
             raise ValueError("At least one policy chunk is required.")
@@ -103,6 +132,7 @@ class BM25Retriever:
 
         self._chunks = tuple(chunks)
         self._min_score = min_score
+        self._expand_queries = expand_queries
         self._index = BM25Okapi([tokenize(chunk.text) for chunk in chunks])
 
     @classmethod
@@ -147,7 +177,7 @@ class BM25Retriever:
         if doc_id is not None and (not isinstance(doc_id, str) or not doc_id.strip()):
             raise ValueError("doc_id must be a non-empty string when provided.")
 
-        query_tokens = tokenize_query(query)
+        query_tokens = tokenize_query(query, expand=self._expand_queries)
         if not query_tokens:
             return PolicySearchResponse(results=(), no_relevant_policy=True)
 
