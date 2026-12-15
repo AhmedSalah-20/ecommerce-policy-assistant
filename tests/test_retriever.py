@@ -83,3 +83,23 @@ def test_jsonl_loader_reports_malformed_records(tmp_path):
 def test_jsonl_loader_reports_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         BM25Retriever.from_jsonl(tmp_path / "missing.jsonl")
+
+
+@pytest.mark.parametrize(
+    ("question", "doc_id"),
+    [
+        ("What is the cancellation policy?", "cancellation_policy"),
+        ("What is the refund policy?", "refund_policy"),
+        ("What is the return policy?", "return_policy"),
+        ("What is the delivery policy?", "delivery_policy"),
+        ("What is the payment policy?", "payment_policy"),
+    ],
+)
+def test_document_name_queries_are_not_dominated_by_the_word_policy(question, doc_id):
+    low_threshold = BM25Retriever(chunk_policies(load_policies()), min_score=0.3)
+    top_docs = {result.doc_id for result in low_threshold.search(question, top_k=3).results}
+    assert doc_id in top_docs
+
+
+def test_query_made_only_of_generic_words_still_searches(retriever):
+    assert retriever.search("policy").results

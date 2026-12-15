@@ -51,7 +51,7 @@ def tool_config(tmp_path):
             "chunks_path": str(chunks_path),
             "top_k": 3,
             "top_k_cap": 10,
-            "min_score": 1.0,
+            "min_score": 0.3,
         },
     }
 
