@@ -9,6 +9,24 @@
 
 ---
 
+## Quick start (setup and run)
+
+```powershell
+git clone https://github.com/AhmedSalah-20/ecommerce-policy-assistant.git
+cd ecommerce-policy-assistant
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env        # then put LLM_PROVIDER / LLM_MODEL / LLM_API_KEY in .env (never in .env.example)
+```
+
+1. Download the Olist CSV files into `data/raw/` (see §5) and run `python data_prep/build_database.py` and `python data_prep/build_policy_index.py` (the second also downloads the small embedding model once).
+2. Run the tests: `python -m pytest -q` (no API key needed; the LLM is faked).
+3. Start the backend: `python run_api.py` (port 8000), then the UI in a second terminal: `streamlit run frontend/streamlit_app.py`.
+4. LLM providers: `gemini` (free tier, 15 requests/minute), `anthropic` (needs credit), `fake` (tests). Optional live check: `set RUN_LIVE_LLM=1` before `pytest tests/test_live_llm.py`.
+
+---
+
 ## Table of Contents
 
 1. [Project Description](#1-project-description)
@@ -942,7 +960,7 @@ Given the user question, output one of `sql`, `policy`, `both`, plus a confidenc
 
 - `src/assistant/routing/base.py` defines the `Router` protocol and `RoutePrediction` (`label`, `confidence`); `RuleBasedRouter` implements it with normalized keyword/pattern cues and a configurable `both` fallback. Confidence is a simple evidence score, not a calibrated probability.
 - `evaluation/router_baseline.jsonl` contains 44 hand-labeled questions, balanced across `sql` (15), `policy` (14), and `both` (15). It is a quick baseline set, not the larger held-out test/challenge split planned for the training experiment.
-- Run `python -m evaluation.evaluate_router` from the repository root. The script prints accuracy and macro-F1, lists mistakes, and writes per-question predictions, per-class precision/recall/F1, and the confusion matrix to `evaluation/results/router_baseline.json` (generated result is ignored by Git).
+- Run `python -m evaluation.evaluate_router` from the repository root. The script prints accuracy and macro-F1, lists mistakes, and writes per-question predictions, per-class precision/recall/F1, and the confusion matrix to `evaluation/results/router_baseline.json` (committed so changes can be diffed).
 - R0 first achieved **97.7% accuracy** and **0.978 macro-F1** on these 44 examples. The one error was “Can I see the count of orders by status?” (`sql` labeled, `both` predicted): `can I` is a policy cue even when the question only asks to view data. In Phase 11 the cue was narrowed so that `can/could/may I` followed by `see`, `view`, `show`, `list`, `count`, `know` or `get a list/count/breakdown` is no longer a policy cue; R0 now reaches **100% accuracy and macro-F1 1.000** on the quick set, and 7 new held-out phrasings (for example “Can I return a product after 30 days?” stays `policy`) are covered in `tests/test_router.py`.
 - **Caveat:** this fix was made after seeing the quick set, so 100% on it overstates real accuracy. The unbiased comparison of R0, R1 and R2 uses the held-out test and challenge sets of Phase 13, and R0's lexical weaknesses (§11.3) remain the motivation for that experiment.
 
@@ -1206,8 +1224,9 @@ ecommerce-policy-assistant/
 │       │   ├── loader.py          # Parse policy files and front matter
 │       │   ├── chunker.py         # Section-based chunking + metadata + stable chunk IDs
 │       │   ├── base.py            # Retriever interface
-│       │   ├── bm25_retriever.py  # Baseline retriever
-│       │   └── semantic_retriever.py   # OPTIONAL embedding retriever (same interface)
+│       │   ├── bm25_retriever.py  # Baseline retriever (+ stemmer, query thesaurus)
+│       │   ├── semantic_retriever.py   # fastembed cosine retriever (default, same interface)
+│       │   └── factory.py         # Chooses retriever from settings, BM25 fallback
 │       │
 │       ├── mcp_server/            # MCP server (thin adapter)
 │       │   ├── server.py          # Registers tools, starts server (stdio)
@@ -1263,6 +1282,7 @@ ecommerce-policy-assistant/
 │   ├── router_baseline.jsonl      # 44 hand-labeled Phase 8 questions
 │   ├── evaluate_router.py         # Metrics, confusion matrix, and error report
 │   ├── retrieval_gold.jsonl       # 48 questions with gold chunk IDs and evidence phrases
+│   ├── retrieval_heldout.jsonl    # 30 held-out paraphrase questions
 │   ├── evaluate_retrieval.py      # P@K, R@K, MRR, Hit@K, threshold sweep
 │   ├── datasets/
 │   │   ├── router_eval.jsonl      # (points to finetuning test/challenge or copies)
@@ -1584,7 +1604,19 @@ Report K = 1, 3, 5. Compare BM25 vs. the optional embedding retriever on the sam
 | BM25 + light suffix stemmer (current) | 0.625 | 0.875 | 0.900 | 0.838 | 0.754 |
 
 - The stemmer (`stem` in `bm25_retriever.py`) helps top-3 coverage, which is what the assistant sends to the LLM, but slightly lowers top-1 accuracy and MRR; this trade-off is accepted.
-- Remaining top-3 misses are vocabulary gaps ("money back" vs "refund", "damaged" vs "defective"); semantic or hybrid retrieval (§7.4, §25) is the planned remedy if they matter.
+- Remaining top-3 misses are vocabulary gaps ("money back" vs "refund", "damaged" vs "defective"). Two remedies were added and measured (below).
+- **Query thesaurus (BM25):** a small hand-written synonym map (`_QUERY_EXPANSIONS`: delete/remove/stop -> cancel, money back -> refund, broken -> defective, ...) lifts dev Hit@3 from 0.875 to 0.925.
+- **Semantic retriever (current default):** `semantic_retriever.py` embeds chunks and questions with `fastembed` (ONNX, `BAAI/bge-small-en-v1.5`, no GPU, no API key) and ranks by cosine similarity. Chunk embeddings are stored in `data/processed/policy_embeddings.npz` (rebuilt by `python -m data_prep.build_policy_index`, recomputed automatically if stale). `policy.retriever: bm25 | semantic` in `configs/settings.yaml` selects it through `retrieval/factory.py`; if the model cannot be loaded the factory logs a warning and falls back to BM25.
+- **Held-out set:** `evaluation/retrieval_heldout.jsonl` has 30 paraphrase questions (24 answerable, 6 not) written after the thesaurus, so the thesaurus is not tuned on them.
+
+| Retriever | Dev Hit@3 | Dev MRR | Held-out Hit@3 | Held-out MRR |
+|---|---|---|---|---|
+| BM25 (aliases + stemmer) | 0.875 | 0.754 | 0.500 | 0.385 |
+| BM25 + thesaurus | 0.925 | 0.786 | 0.708 | 0.560 |
+| Semantic (current) | 1.000 | 0.946 | 0.958 | 0.889 |
+
+- **Semantic threshold:** `policy.semantic_min_score = 0.55` rejects 0% of valid questions on both sets; at 0.60 valid rejections start (3-4%) and at 0.65 they reach 5-12%. Cosine similarity cannot fully separate off-topic questions either (only 17-38% rejected at 0.55, some off-topic questions score up to 0.71), so the answer step's `answerable` check remains the real relevance gate.
+- Hybrid fusion (RRF of BM25 + semantic) was tried and was worse than semantic alone, so it is not used.
 - **Threshold calibration:** from `min_score` 0.1 to 2.0 the results are identical (0% of valid questions rejected, 50% of off-topic questions rejected, namely those with no matching word at all). From 3.0 upward valid questions start to be rejected (3% at 3.0, 20% at 5.0) while off-topic rejection only reaches 75%. A BM25 score therefore cannot separate on-topic from off-topic questions here, and `policy.min_score` stays at `0.3`; relevance is decided by the answer step (§11.6).
 
 ### 18.4 End-to-end evaluation

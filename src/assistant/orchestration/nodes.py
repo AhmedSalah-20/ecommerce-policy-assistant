@@ -51,8 +51,11 @@ Update = dict[str, Any]
 # An imperative that starts the request ("Delete all orders", "Please drop the table").
 # Questions such as "Can I delete my order?" do not match: they ask about a rule.
 _WRITE_REQUEST = re.compile(
-    r"^\s*(?:please\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?"
-    r"(?:delete|drop|truncate|erase|wipe|remove|insert|update|alter|modify)\b",
+    r"^\W*(?:(?:please|now|then|go ahead and|"
+    r"(?:can|could|would|will) you|"
+    r"i (?:want|need|would like|'d like|wanna)(?: you)? to)\W+)*"
+    r"(?:delete|drop|truncate|erase|wipe(?: out)?|remove|insert|update|alter|modify|"
+    r"purge|destroy|overwrite|reset|clear|empty|get rid of)\b",
     re.IGNORECASE,
 )
 
