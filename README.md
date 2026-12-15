@@ -1152,7 +1152,7 @@ router:
   min_confidence: 0.6              # below this the safe route "both" is used
 ```
 
-`routing/factory.py` builds the router; `routing/model_router.py` loads a TF-IDF pipeline (`*.joblib`, needs `scikit-learn`) or a DistilBERT directory (needs `torch` + `transformers`) lazily, so the default install is unchanged. If the model or its packages are missing, the factory logs a warning and falls back to the rule-based router. The DistilBERT folders (about 250 MB each) are not committed; regenerate with `train_distilbert.py --seed N`. `tfidf_lr.joblib` is small and committed. The API `route.router` field reports `model` when a trained router is active. The default stays `rule_based` until you decide to switch.
+`routing/factory.py` builds the router; `routing/model_router.py` loads a TF-IDF pipeline (`*.joblib`, needs `scikit-learn`) or a DistilBERT directory (needs `torch` + `transformers`) lazily, so the default install is unchanged. If the model or its packages are missing, the factory logs a warning and falls back to the rule-based router. The DistilBERT folders (about 250 MB each) are not committed; regenerate with `train_distilbert.py --seed N`. `tfidf_lr.joblib` is small and committed. The API `route.router` field reports `model` when a trained router is active. **The default is now the TF-IDF router** (`type: model`, `tfidf_lr.joblib`, `min_confidence: 0.6`; `scikit-learn` and `joblib` are in `requirements.txt`); set `type: rule_based` to go back to the baseline.
 
 ### 13.5 Evaluation and comparison
 
