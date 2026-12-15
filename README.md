@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–15 are completed except the manual UI pass (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
+**Progress:** Phases 0–15 are completed except the manual UI pass (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (387 tests passed, 7 opt-in live tests skipped by default). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is in progress; Phase 17 is the final demonstration. Known limitations: §27.
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -55,6 +55,7 @@ copy .env.example .env        # then put LLM_PROVIDER / LLM_MODEL / LLM_API_KEY 
 24. [Risks and Mitigation Strategies](#24-risks-and-mitigation-strategies)
 25. [Future Improvements](#25-future-improvements)
 26. [Key Design Decisions (Summary)](#26-key-design-decisions-summary)
+27. [Known Limitations](#27-known-limitations-honest-summary)
 
 ---
 
@@ -1275,9 +1276,9 @@ ecommerce-policy-assistant/
 │       │
 │       ├── routing/               # Query routing
 │       │   ├── base.py            # Router protocol and prediction type
-│       │   ├── rule_router.py     # R0 baseline
-│       │   ├── tfidf_router.py    # R1 (loads a saved scikit-learn pipeline) — optional at runtime
-│       │   └── model_router.py   # R2 (loads a fine-tuned model directory) — optional at runtime
+│       │   ├── rule_router.py     # R0 baseline (rules)
+│       │   ├── model_router.py    # R1 (scikit-learn *.joblib) or R2 (DistilBERT directory), lazy imports
+│       │   └── factory.py         # Builds the router from settings; falls back to R0 if the model is unavailable
 │       │
 │       ├── text2sql/
 │       │   └── generator.py       # Prompt assembly, SQL extraction, UNSUPPORTED handling, repair loop
@@ -1298,32 +1299,37 @@ ecommerce-policy-assistant/
 │   ├── api_client.py              # HTTP client for the API (the only code that talks to the backend)
 │   └── streamlit_app.py           # Demo UI calling the FastAPI backend
 │
-├── finetuning/
-│   └── router/                    # Fully separate experiment track
-│       ├── requirements.txt       # Training dependencies (Transformers, PyTorch, etc.)
-│       ├── data/                  # train/val/test/challenge .jsonl + generation scripts
-│       ├── build_dataset.py       # Templates + paraphrase merge + dedup + split
-│       ├── train_baseline_tfidf.py# R1 training + saved pipeline
-│       ├── train_transformer.py   # R2 fine-tuning script (also runnable from Colab notebook)
-│       ├── notebooks/             # Colab/Kaggle notebook version of training
-│       └── results/               # Metrics CSV/JSON, confusion matrices, plots
+├── finetuning/                    # Router experiment (Phase 13/15); the assistant never imports it
+│   ├── requirements-finetune.txt  # Extra packages for training (use a separate venv)
+│   └── router/
+│       ├── seed_questions.py      # Handwritten seed questions
+│       ├── challenge_questions.py # Challenge set (never used for training)
+│       ├── challenge2_questions.py# Fresh Phase 15 challenge set (numeric policy rules vs data questions)
+│       ├── build_dataset.py       # Templates + seeds + noise + dedup + group split -> data/*.jsonl
+│       ├── data/                  # train / val / test / challenge / challenge2 .jsonl (committed)
+│       ├── common.py              # Paths and loaders
+│       ├── train_tfidf_lr.py      # R1 training -> models/tfidf_lr.joblib (committed, small)
+│       ├── train_distilbert.py    # R2 fine-tuning (3 seeds) -> models/distilbert_seed*/ (not committed)
+│       ├── evaluate_all.py        # R0 / R1 / R2 on test, challenge, challenge2, quick-44
+│       └── results.csv            # One row per DistilBERT training run
 │
 ├── evaluation/
 │   ├── router_baseline.jsonl      # 44 hand-labeled Phase 8 questions
-│   ├── evaluate_router.py         # Metrics, confusion matrix, and error report
+│   ├── evaluate_router.py         # Metrics, confusion matrix, error report (R0 on the quick set)
 │   ├── retrieval_gold.jsonl       # 48 questions with gold chunk IDs and evidence phrases
 │   ├── retrieval_heldout.jsonl    # 30 held-out paraphrase questions
-│   ├── evaluate_retrieval.py      # P@K, R@K, MRR, Hit@K, threshold sweep
-│   ├── datasets/
-│   │   ├── router_eval.jsonl      # (points to finetuning test/challenge or copies)
-│   │   ├── sql_gold.jsonl         # question + gold SQL (+ cached gold result)
-│   │   ├── retrieval_gold.jsonl   # question + relevant chunk IDs
-│   │   └── e2e_eval.jsonl         # End-to-end test set
-│   ├── eval_router.py
-│   ├── eval_sql.py
-│   ├── eval_retrieval.py
-│   ├── eval_e2e.py
-│   └── results/                   # Saved metrics, tables, error analyses (committed for the report)
+│   ├── evaluate_retrieval.py      # P@K, R@K, MRR, Hit@K, threshold sweeps (BM25 and semantic)
+│   ├── build_sql_gold.py          # Builds sql_gold.jsonl by executing every gold query
+│   ├── sql_gold.jsonl             # 42 questions with verified gold SQL + 5 unanswerable
+│   ├── evaluate_sql.py            # Live text-to-SQL evaluation (resumable, paced)
+│   ├── result_compare.py          # Result-set comparison with numeric tolerance
+│   ├── build_e2e.py               # Builds e2e_eval.jsonl (gold SQL executed, chunk ids checked)
+│   ├── e2e_eval.jsonl             # 53 end-to-end questions in 6 categories
+│   ├── evaluate_e2e.py            # Live end-to-end evaluation (resumable, paced)
+│   └── results/                   # Saved metrics, before/after files, caches (committed)
+│
+├── docs/
+│   └── screenshots/               # UI screenshots used in §21.5
 │
 └── tests/
     ├── test_config.py             # Config loading and environment overrides (Phase 0)
@@ -1343,12 +1349,19 @@ ecommerce-policy-assistant/
     ├── test_mcp_tools.py          # Direct tool function tests + one real MCP session test
     ├── test_mcp_client.py         # Sync MCP client: in-memory session + real stdio subprocess
     ├── test_text2sql.py           # Schema prompt, few-shot SQL verified on the real DB
+    ├── test_semantic_retriever.py # Embedding retriever, embeddings file reuse/stale/corrupt, factory fallback
+    ├── test_router_factory.py     # Router factory, ModelRouter (scikit-learn pipeline), fallback
+    ├── test_router_dataset.py     # Router splits valid, no leakage, challenge sets never in training
+    ├── test_result_compare.py     # SQL result-set comparison rules
+    ├── test_evaluation_sets.py    # Gold SQL re-executes to stored results; e2e set balanced, chunk ids real
+    ├── test_security_regression.py# Compromised-LLM SQL never executes; hostile inputs; bounded arguments
+    ├── test_live_llm.py           # OPT-IN (RUN_LIVE_LLM=1): example questions against the real LLM
     ├── test_orchestrator.py       # The 8 example questions end to end (scripted LLM, real DB)
     ├── test_api.py                # FastAPI TestClient
     └── test_frontend.py           # API client (mock transport) + Streamlit AppTest UI tests
 ```
 
-> **Note:** the project contains **only one** documentation file (`README.md`). Experiment notes belong in this README (§13) and in `finetuning/router/results/`, not in extra Markdown files. Policy documents in `data/policies/` are data, not documentation.
+> **Note:** the project contains **only one** documentation file (`README.md`). Experiment notes belong in this README (§13, §18), with raw numbers in `finetuning/router/results.csv` and `evaluation/results/`, not in extra Markdown files. Policy documents in `data/policies/` are data, not documentation.
 
 ### Responsibilities and dependency rules
 
@@ -2024,6 +2037,19 @@ Known limitation: "Can I delete my order?" returns `no_policy_found`, because th
 
 ---
 
+### 21.5 Screenshots (real runs)
+
+Captions state which router was active, because the router changed during the project.
+
+| Screenshot | What it shows |
+|---|---|
+| ![SQL answer](docs/screenshots/sql_answer.png) | "How many orders were delivered?" -> 96,478, route Database (SQL), tool `run_sql`, the generated SQL and result table (taken with the rule-based router, which had confidence 0.50 here; 12.6 s on a cold LLM call) |
+| ![Policy answer](docs/screenshots/policy_answer.png) | "Can a customer cancel an order after shipping?" -> answer from Order Cancellation Policy, section "Cancellation after shipping", with source, relevance score and tool trace (rule-based router) |
+| ![Policy answer, trained router](docs/screenshots/policy_remove_order.png) | "How do I remove my order?" -> routed to policy at confidence 0.98 by the trained TF-IDF router, one tool, answered from the cancellation policy |
+| ![Technical details](docs/screenshots/policy_technical_details.png) | "How many delivery attempts does the carrier make?" -> "up to 3", policy route at 0.88 (trained router), source Delivery Policy / Failed delivery, tool trace and request id |
+| ![Refused](docs/screenshots/refused_write_request.png) | "Delete all orders" -> refused as read-only before any tool or LLM call |
+| ![Unanswerable](docs/screenshots/unanswerable.png) | "What is the CEO's favorite color?" -> "Cannot be answered from the available data" (rule-based router: confidence 0.00, so both tools ran and it took 19.7 s; the trained router now avoids most of such fallbacks) |
+
 ## 22. Final Deliverables
 
 | # | Deliverable | Contents / acceptance |
@@ -2131,3 +2157,37 @@ Known limitation: "Can I delete my order?" returns `no_policy_found`, because th
 ---
 
 *End of project plan. Keep this document updated as decisions are confirmed in Phase 1 (dataset verification) and as evaluation results become available.*
+
+---
+
+## 27. Known Limitations (honest summary)
+
+**Data and scope**
+- The database is the public Olist sample (2016-2018, Brazilian marketplace) and the six policy documents are **fictional**, written for this project. Answers are only as valid as those sources; there is no real company behind them.
+- The assistant is **read-only** and has no notion of a logged-in customer: "my order" questions cannot be answered from data, only from general policy.
+
+**LLM dependence**
+- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). The Anthropic provider is implemented and unit-tested but was **never run live** (no credit), and there is **no local fallback model** (an Ollama provider was considered and not built).
+- Gemini ignores `temperature`, so output is not deterministic: the same question can be phrased differently, and one combined question once came back "cannot be answered". A small answer cache (5 minutes, 64 questions) hides this for repeated questions only.
+- Question text, the database schema and limited SQL result rows are sent to the hosted LLM (see §19); nothing else. Do not use it with confidential data.
+
+**Routing**
+- The default router (TF-IDF + logistic regression) scored 0.98 on its test set but 0.90-0.97 on the two handwritten challenge sets and mis-routes some numeric policy and implicit combined questions. Below confidence 0.6 it falls back to using both tools, which is correct but slower (up to about 10 s). DistilBERT is more accurate but needs `torch` and is not the default.
+- All router training and test questions and labels were written by the AI assistant (templates, seeds, noisy copies); there was no human annotation or inter-annotator check, so measured accuracy is optimistic for real users.
+
+**Retrieval**
+- Cosine similarity cannot separate off-topic from on-topic questions (§18.3.1): off-topic questions are rejected mainly by the answer step's `answerable` check, which depends on the LLM. The semantic model (`bge-small-en-v1.5`) is English-only; the query thesaurus used by BM25 is hand-written and small.
+
+**Text-to-SQL**
+- 42/42 on the gold set, but those questions were explicit and written by the same author as the prompts and schema notes; casual, vague or multi-step questions are less reliable, and the assistant states its metric assumption rather than asking a clarifying question.
+- Results are capped (row limit and timeout), the preview shows only the first rows, and a valid query can still answer a different question than the user meant (the SQL is shown for that reason).
+
+**Evaluation and testing**
+- Every evaluation set is small (30-182 questions), single-author, and run once per question against a non-deterministic LLM; differences of one or two questions are noise. Groundedness is checked automatically for numbers only (no LLM judge, no full manual rubric review).
+- The end-to-end "after Phase 15" result (50/53) is not an independent test: training data for the router was extended after seeing its failures (the fresh `challenge2` set is the independent evidence).
+- The manual UI pass covered the example buttons, answer/sources/trace panels and the refused and unanswerable paths; the empty/over-long input and "API stopped, then restarted" screens are covered only by automated tests.
+
+**Engineering**
+- Streamlit and the API run locally on one machine with no authentication, rate limiting or HTTPS: not production-hardened. The MCP server is started as a subprocess per API process.
+- DistilBERT weights (about 250 MB each) are not committed and must be retrained (`finetuning/router/train_distilbert.py`, 1-6 minutes on a 3 GB GPU). The TF-IDF model is a pickled scikit-learn pipeline: only load files you produced yourself.
+
