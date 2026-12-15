@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
+import threading
 import time
+from collections import OrderedDict
 from typing import Any
 
 from assistant.config import load_config
@@ -28,12 +31,58 @@ class Assistant:
         llm: LLMClient,
         backend: ToolBackend,
         max_repairs: int = MAX_REPAIRS,
+        cache_ttl_seconds: float = 300.0,
+        cache_size: int = 64,
     ) -> None:
+        self._cache_ttl = cache_ttl_seconds
+        self._cache_size = cache_size
+        self._cache: OrderedDict[str, tuple[float, AssistantResult]] = OrderedDict()
+        self._cache_lock = threading.Lock()
         generator = SQLGenerator(llm, build_schema_text(backend))  # schema is static: built once
         self._graph = build_graph(Nodes(router, llm, backend, generator, max_repairs))
 
+    @staticmethod
+    def _cache_key(question: str) -> str:
+        return " ".join(question.lower().split())
+
+    def _cached(self, question: str) -> AssistantResult | None:
+        key = self._cache_key(question)
+        with self._cache_lock:
+            entry = self._cache.get(key)
+            if entry is None:
+                return None
+            if time.monotonic() - entry[0] > self._cache_ttl:
+                del self._cache[key]
+                return None
+            self._cache.move_to_end(key)
+            return entry[1]
+
+    def _remember(self, question: str, result: AssistantResult) -> None:
+        # Only successful answers are cached: errors/rate limits must be retried, not replayed.
+        if self._cache_size <= 0 or result.status not in ("ok", "no_policy_found", "unsupported", "refused"):
+            return
+        with self._cache_lock:
+            self._cache[self._cache_key(question)] = (time.monotonic(), result)
+            while len(self._cache) > self._cache_size:
+                self._cache.popitem(last=False)
+
     def answer(self, question: str) -> AssistantResult:
+        """Answer a question; repeated questions within the TTL are served from a small cache.
+
+        The cache saves LLM calls (free-tier quota) and makes repeats consistent despite model
+        non-determinism."""
         started = time.monotonic()
+        cached = self._cached(question)
+        if cached is not None:
+            return dataclasses.replace(
+                cached, question=question, warnings=list(cached.warnings),
+                latency_ms=round((time.monotonic() - started) * 1000),
+            )
+        result = self._answer_uncached(question, started)
+        self._remember(question, result)
+        return result
+
+    def _answer_uncached(self, question: str, started: float) -> AssistantResult:
         try:
             state: dict[str, Any] = self._graph.invoke(
                 {"question": question}, config={"recursion_limit": RECURSION_LIMIT}
