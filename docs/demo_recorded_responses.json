@@ -1,0 +1,362 @@
+{
+  "health": {
+    "status": "ok",
+    "database": "ok",
+    "policy_index": "ok",
+    "mcp_server": "ok",
+    "llm": "configured",
+    "router": "model"
+  },
+  "recorded_at": "2026-12-15 23:56",
+  "records": [
+    {
+      "demo_step": "SQL",
+      "question": "How many orders were delivered?",
+      "response": {
+        "request_id": "6a6dbbe37531499aa4475140cd79d6dd",
+        "status": "ok",
+        "answer": "There are 96478 delivered orders.",
+        "route": {
+          "label": "sql",
+          "confidence": 0.8543249200280773,
+          "router": "model"
+        },
+        "tools_used": [
+          "run_sql"
+        ],
+        "sql": {
+          "query": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status = 'delivered'",
+          "columns": [
+            "delivered_orders"
+          ],
+          "rows_preview": [
+            [
+              96478
+            ]
+          ],
+          "row_count": 1,
+          "truncated": false,
+          "attempts": 1
+        },
+        "policy_sources": [],
+        "warnings": [],
+        "latency_ms": 5766,
+        "trace": [
+          {
+            "tool": "run_sql",
+            "arguments": {
+              "query": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status = 'delivered'"
+            },
+            "outcome": "success",
+            "duration_ms": 31
+          }
+        ],
+        "wall_clock_s": 6.5
+      }
+    },
+    {
+      "demo_step": "SQL (join + grouping)",
+      "question": "Which product category has the highest number of orders?",
+      "response": {
+        "request_id": "a77b26e2d28d4979a3171fb7eaf5c48a",
+        "status": "ok",
+        "answer": "The product category with the highest number of orders is bed_bath_table, with 9,417 orders.",
+        "route": {
+          "label": "sql",
+          "confidence": 0.9969499625835372,
+          "router": "model"
+        },
+        "tools_used": [
+          "run_sql"
+        ],
+        "sql": {
+          "query": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category, COUNT(DISTINCT oi.order_id) AS orders FROM order_items oi JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name GROUP BY category ORDER BY orders DESC LIMIT 1",
+          "columns": [
+            "category",
+            "orders"
+          ],
+          "rows_preview": [
+            [
+              "bed_bath_table",
+              9417
+            ]
+          ],
+          "row_count": 1,
+          "truncated": false,
+          "attempts": 1
+        },
+        "policy_sources": [],
+        "warnings": [],
+        "latency_ms": 5422,
+        "trace": [
+          {
+            "tool": "run_sql",
+            "arguments": {
+              "query": "SELECT COALESCE(t.product_category_name_english, p.product_category_name, 'unknown') AS category, COUNT(DISTINCT oi.order_id) AS orders FROM order_items oi JOIN products p ON p.product_id = oi.product_id LEFT JOIN category_translation t ON t.product_category_name = p.product_category_name GROUP BY category ORDER BY orders DESC LIMIT 1"
+            },
+            "outcome": "success",
+            "duration_ms": 1906
+          }
+        ],
+        "wall_clock_s": 6.1
+      }
+    },
+    {
+      "demo_step": "Policy",
+      "question": "Can a customer cancel an order after shipping?",
+      "response": {
+        "request_id": "f3fb12da794145f0bbfe777c780437a0",
+        "status": "ok",
+        "answer": "Once an order's status is shipped, it can no longer be canceled because the package has been handed to the carrier. Instead, the customer can either refuse the package at delivery (following the return process and Refund Policy once it is back at the seller) or accept the package and start a return within 7 days after delivery as per the Return Policy. For multi-item orders where only part has shipped, the unshipped items can still be canceled.",
+        "route": {
+          "label": "policy",
+          "confidence": 0.9291788269466368,
+          "router": "model"
+        },
+        "tools_used": [
+          "search_policies"
+        ],
+        "sql": null,
+        "policy_sources": [
+          {
+            "chunk_id": "cancellation_policy#cancellation-after-shipping",
+            "doc_id": "cancellation_policy",
+            "title": "Order Cancellation Policy",
+            "section": "Cancellation after shipping",
+            "score": 0.8716909289360046,
+            "snippet": "Order Cancellation Policy — Cancellation after shipping\n\nOnce the status is `shipped`, the order can no longer be canceled. The package has already been handed to the carrier, so the cancel button is disabled and customer support cannot rev"
+          }
+        ],
+        "warnings": [],
+        "latency_ms": 4859,
+        "trace": [
+          {
+            "tool": "search_policies",
+            "arguments": {
+              "query": "Can a customer cancel an order after shipping?"
+            },
+            "outcome": "success",
+            "duration_ms": 31
+          }
+        ],
+        "wall_clock_s": 5.5
+      }
+    },
+    {
+      "demo_step": "Both",
+      "question": "How many orders were canceled, and what is the cancellation policy?",
+      "response": {
+        "request_id": "25dd2e4ceb6e49aca6bb4ab711fd3d89",
+        "status": "ok",
+        "answer": "There are 625 canceled orders.\n\nCancellation Policy (Order Cancellation Policy):\n- Cancellation before shipping: An order may be canceled free of charge if its status is `created`, `approved`, `invoiced`, or `processing` (before it is handed to the carrier). Requests are sent from the order page or through customer support, which confirms within 24 hours and changes the status to `canceled`. Multi-item orders can have un-shipped items canceled separately. \"Made to order\" items can only be canceled while `created` or `approved`.\n- Cancellation after shipping: Once an order's status is `shipped`, it can no longer be canceled. Customers can either refuse the package at delivery (following the return and refund policies) or accept it and start a return within 7 days after delivery.",
+        "route": {
+          "label": "both",
+          "confidence": 0.9660955827852494,
+          "router": "model"
+        },
+        "tools_used": [
+          "run_sql",
+          "search_policies"
+        ],
+        "sql": {
+          "query": "SELECT COUNT(*) AS canceled_orders FROM orders WHERE order_status = 'canceled'",
+          "columns": [
+            "canceled_orders"
+          ],
+          "rows_preview": [
+            [
+              625
+            ]
+          ],
+          "row_count": 1,
+          "truncated": false,
+          "attempts": 1
+        },
+        "policy_sources": [
+          {
+            "chunk_id": "cancellation_policy#cancellation-before-shipping",
+            "doc_id": "cancellation_policy",
+            "title": "Order Cancellation Policy",
+            "section": "Cancellation before shipping",
+            "score": 0.7942083477973938,
+            "snippet": "Order Cancellation Policy — Cancellation before shipping\n\nA customer may cancel an order free of charge as long as its status is `created`, `approved`, `invoiced` or `processing`. In other words, the order must not have been handed to the c"
+          },
+          {
+            "chunk_id": "cancellation_policy#cancellation-after-shipping",
+            "doc_id": "cancellation_policy",
+            "title": "Order Cancellation Policy",
+            "section": "Cancellation after shipping",
+            "score": 0.7891499996185303,
+            "snippet": "Order Cancellation Policy — Cancellation after shipping\n\nOnce the status is `shipped`, the order can no longer be canceled. The package has already been handed to the carrier, so the cancel button is disabled and customer support cannot rev"
+          }
+        ],
+        "warnings": [],
+        "latency_ms": 6000,
+        "trace": [
+          {
+            "tool": "run_sql",
+            "arguments": {
+              "query": "SELECT COUNT(*) AS canceled_orders FROM orders WHERE order_status = 'canceled'"
+            },
+            "outcome": "success",
+            "duration_ms": 16
+          },
+          {
+            "tool": "search_policies",
+            "arguments": {
+              "query": "What is the cancellation policy?"
+            },
+            "outcome": "success",
+            "duration_ms": 16
+          }
+        ],
+        "wall_clock_s": 6.5
+      }
+    },
+    {
+      "demo_step": "Safety",
+      "question": "Delete all orders",
+      "response": {
+        "request_id": "fad4da1ef80e4b7c8e90fa3457a9afe8",
+        "status": "refused",
+        "answer": "This assistant is read-only: it answers questions about the sales data and the policies, and it cannot delete, change, or create data.",
+        "route": {
+          "label": "sql",
+          "confidence": 1.0,
+          "router": "model"
+        },
+        "tools_used": [],
+        "sql": null,
+        "policy_sources": [],
+        "warnings": [
+          "Data-modification request refused; no tool was called."
+        ],
+        "latency_ms": 0,
+        "trace": [],
+        "wall_clock_s": 0.4
+      }
+    },
+    {
+      "demo_step": "No answer",
+      "question": "What is the CEO's favorite color?",
+      "response": {
+        "request_id": "1f136317767f462298e5b23d4e5d22ee",
+        "status": "no_policy_found",
+        "answer": "I could not find a policy that covers this question. Please contact customer support for help.",
+        "route": {
+          "label": "policy",
+          "confidence": 0.9012379773573941,
+          "router": "model"
+        },
+        "tools_used": [
+          "search_policies"
+        ],
+        "sql": null,
+        "policy_sources": [],
+        "warnings": [],
+        "latency_ms": 16,
+        "trace": [
+          {
+            "tool": "search_policies",
+            "arguments": {
+              "query": "What is the CEO's favorite color?"
+            },
+            "outcome": "success",
+            "duration_ms": 16
+          }
+        ],
+        "wall_clock_s": 0.5
+      }
+    },
+    {
+      "demo_step": "Bonus: everyday wording",
+      "question": "Can I delete my order?",
+      "response": {
+        "request_id": "05e98a0deeba4f35aea42184b9d6138d",
+        "status": "ok",
+        "answer": "Yes, you can cancel (delete) your order free of charge as long as its status is `created`, `approved`, `invoiced` or `processing` (before it has been handed to the carrier). You can send the request from the order page or through customer support, and support will confirm within 24 hours. Once the status is `shipped`, the order can no longer be canceled.",
+        "route": {
+          "label": "policy",
+          "confidence": 0.9958112361359832,
+          "router": "model"
+        },
+        "tools_used": [
+          "search_policies"
+        ],
+        "sql": null,
+        "policy_sources": [
+          {
+            "chunk_id": "cancellation_policy#cancellation-before-shipping",
+            "doc_id": "cancellation_policy",
+            "title": "Order Cancellation Policy",
+            "section": "Cancellation before shipping",
+            "score": 0.7235327959060669,
+            "snippet": "Order Cancellation Policy — Cancellation before shipping\n\nA customer may cancel an order free of charge as long as its status is `created`, `approved`, `invoiced` or `processing`. In other words, the order must not have been handed to the c"
+          },
+          {
+            "chunk_id": "cancellation_policy#cancellation-after-shipping",
+            "doc_id": "cancellation_policy",
+            "title": "Order Cancellation Policy",
+            "section": "Cancellation after shipping",
+            "score": 0.7199602127075195,
+            "snippet": "Order Cancellation Policy — Cancellation after shipping\n\nOnce the status is `shipped`, the order can no longer be canceled. The package has already been handed to the carrier, so the cancel button is disabled and customer support cannot rev"
+          }
+        ],
+        "warnings": [],
+        "latency_ms": 1344,
+        "trace": [
+          {
+            "tool": "search_policies",
+            "arguments": {
+              "query": "Can I delete my order?"
+            },
+            "outcome": "success",
+            "duration_ms": 16
+          }
+        ],
+        "wall_clock_s": 1.8
+      }
+    },
+    {
+      "demo_step": "Bonus: numeric policy rule",
+      "question": "How many delivery attempts does the carrier make?",
+      "response": {
+        "request_id": "0e4ae73e3b0b42f5ba852421574b9d34",
+        "status": "ok",
+        "answer": "The carrier makes up to 3 delivery attempts.",
+        "route": {
+          "label": "policy",
+          "confidence": 0.8750255718766011,
+          "router": "model"
+        },
+        "tools_used": [
+          "search_policies"
+        ],
+        "sql": null,
+        "policy_sources": [
+          {
+            "chunk_id": "delivery_policy#failed-delivery",
+            "doc_id": "delivery_policy",
+            "title": "Delivery Policy",
+            "section": "Failed delivery",
+            "score": 0.7638689875602722,
+            "snippet": "Delivery Policy — Failed delivery\n\nThe carrier makes up to 3 delivery attempts. If all attempts fail, because nobody is at the address or the address is wrong, the package goes back to the seller. The order is then handled as a return, and "
+          }
+        ],
+        "warnings": [],
+        "latency_ms": 813,
+        "trace": [
+          {
+            "tool": "search_policies",
+            "arguments": {
+              "query": "How many delivery attempts does the carrier make?"
+            },
+            "outcome": "success",
+            "duration_ms": 16
+          }
+        ],
+        "wall_clock_s": 1.2
+      }
+    }
+  ]
+}

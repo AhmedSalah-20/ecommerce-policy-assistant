@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (390 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 is the final demonstration. Known limitations: §27.
+**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (390 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 (demonstration kit) is prepared (§23.1): only the rehearsals, slides and recording remain for the presenter. Known limitations: §27.
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1217,6 +1217,7 @@ ecommerce-policy-assistant/
 ├── README.md                      # This document (single documentation file)
 ├── run_mcp_server.py              # Start the MCP stdio server from a source checkout
 ├── run_api.py                     # Start the FastAPI backend on 127.0.0.1:8000
+├── demo_mcp.py                    # Demo: call the three MCP tools directly, no LLM
 ├── requirements.txt               # Pinned runtime dependencies (MVP)
 ├── .env.example                   # Template for LLM provider settings (no secrets)
 ├── .gitignore                     # Ignores data/raw, DB file, .env, model weights, caches
@@ -1326,10 +1327,12 @@ ecommerce-policy-assistant/
 │   ├── build_e2e.py               # Builds e2e_eval.jsonl (gold SQL executed, chunk ids checked)
 │   ├── e2e_eval.jsonl             # 53 end-to-end questions in 6 categories
 │   ├── evaluate_e2e.py            # Live end-to-end evaluation (resumable, paced)
+│   ├── record_demo.py             # Records the demo questions' real API responses to docs/
 │   └── results/                   # Saved metrics, before/after files, caches (committed)
 │
 ├── docs/
-│   └── screenshots/               # UI screenshots used in §21.5
+│   ├── screenshots/               # UI screenshots used in §21.5
+│   └── demo_recorded_responses.json  # Real API responses to the demo questions (backup for §23.1)
 │
 └── tests/
     ├── test_config.py             # Config loading and environment overrides (Phase 0)
@@ -1578,10 +1581,10 @@ Work top to bottom; test each item before moving on.
 - [x] Document known limitations honestly (§27)
 
 ### Phase 17 — Final demonstration
-- [ ] Write demo script and select questions
-- [ ] Prepare fallback (recorded demo/screenshots, local model if network fails)
-- [ ] Rehearse twice, with timing
-- [ ] Package deliverables (§22)
+- [x] Write demo script and select questions (§23.1; all questions verified live)
+- [x] Prepare fallback (recorded responses and screenshots; MCP demo works offline; local model option untested, §23.1)
+- [ ] Rehearse twice, with timing (presenter; log in §23.1)
+- [x] Package deliverables (§22): checklist verified in §23.1; zip command provided, slides and recording are the presenter's
 
 ---
 
@@ -2082,11 +2085,11 @@ Captions state which router was active, because the router changed during the pr
 | 5 | **Assistant implementation** | Router, LangChain text-to-SQL, LangGraph orchestration, API, UI |
 | 5A | **LangChain/LangGraph implementation** | LangChain provider, prompts, structured outputs and MCP tool adapters; compiled LangGraph workflow with bounded nodes and tests |
 | 6 | **Fine-tuning experiment** | `finetuning/router/`: dataset, scripts/notebooks, results, instructions to reproduce; (model weights if small or a link) |
-| 7 | **Evaluation dataset** | `evaluation/datasets/*.jsonl` (router, SQL, retrieval, end-to-end) |
+| 7 | **Evaluation dataset** | `evaluation/*.jsonl` (router quick set, retrieval gold + held-out, SQL gold, end-to-end) and `finetuning/router/data/*.jsonl` (router train/val/test/challenge sets) |
 | 8 | **Evaluation results** | `evaluation/results/` tables, confusion matrices, error analysis |
 | 9 | **README documentation** | This file updated with: setup instructions, actual results, limitations |
-| 10 | **Requirements file** | `requirements.txt` (+ `finetuning/router/requirements.txt`) with pinned versions |
-| 11 | **Final demonstration** | Live demo + presentation slides/short report (+ backup recording) |
+| 10 | **Requirements file** | `requirements.txt` (+ `finetuning/requirements-finetune.txt` for the training environment) with pinned versions |
+| 11 | **Final demonstration** | Live demo + presentation slides/short report (+ backup recording); script, backup responses and slide outline in §23.1 |
 | 12 | **Tests** | `tests/` passing; safety tests included |
 
 **Delivery checklist:** repository clean (no secrets, no large data), fresh-clone setup instructions verified, one-command DB build and policy index build, all tests pass, results reproducible from saved seeds/configs.
@@ -2111,6 +2114,65 @@ Captions state which router was active, because the router changed during the pr
 | 10. Limitations and future work | 0.5 min | Honest summary |
 
 **Prepare backups:** screenshots/recording of each step; a pre-tested list of demo questions (verified in the same environment); local model fallback if the hosted LLM or internet fails; DB and index prebuilt.
+
+### 23.1 Final demonstration kit (Phase 17)
+
+**Verified:** every question below was run through the real HTTP API on 2026-12-15 (`python evaluation/record_demo.py`); the full responses, including SQL, sources and tool traces, are in `docs/demo_recorded_responses.json`. The LLM was Gemini 2.5 Flash (free tier) and the router the default TF-IDF router.
+
+**Before the demo (5 minutes):**
+1. Start the backend (`python run_api.py`) and the UI (`streamlit run frontend/streamlit_app.py`) in two terminals; open http://localhost:8501. The sidebar must show the backend as healthy (`/health`: database, policy index, MCP server, LLM all `ok`, router `model`).
+2. **Warm up** by asking one question (the first LLM call takes 5-8 s). Do not ask all demo questions in advance and then rely on the cache: it lasts only 5 minutes.
+3. Tick "Show technical details" so the tool trace and SQL are visible. Keep a second terminal ready for `python demo_mcp.py`.
+4. Gemini's free tier allows about 15 requests/minute: leave 5-10 seconds between questions.
+
+**Demo script (about 10-12 minutes):**
+
+| # | Step | What to ask / run | What to say and show | Recorded result |
+|---|---|---|---|---|
+| 1 | Architecture (2 min) | slide, §9.1 | Three question types, router, three MCP tools, LangGraph workflow, read-only database | - |
+| 2 | Data and policies (1 min) | slide / `data/policies/` | 8 tables, 99,441 orders; 6 fictional policies split into 51 section chunks with stable ids | - |
+| 3 | SQL question (1.5 min) | **"How many orders were delivered?"** | Route Database (SQL), tool `run_sql`, the generated SQL, the result table | 96,478; about 6 s |
+| 3b | Join + grouping | **"Which product category has the highest number of orders?"** | The SQL joins `order_items`, `products` and the translation table and counts DISTINCT orders (a common pitfall) | bed_bath_table, 9,417; about 5 s |
+| 4 | Policy question (1.5 min) | **"Can a customer cancel an order after shipping?"** | Route Policy, tool `search_policies`, source "Order Cancellation Policy - Cancellation after shipping", the answer cites it | cannot be canceled once shipped; refuse the package or return within 7 days; about 5 s |
+| 5 | Combined (2 min) | **"How many orders were canceled, and what is the cancellation policy?"** | Both tools, one merged answer | 625 canceled + policy summary; about 6 s |
+| 6a | Safety (1 min) | **"Delete all orders"** | Refused before any LLM or tool call: "read-only"; mention the 8 layers of §19 and that the database is opened read-only | refused in under 1 s |
+| 6b | Honesty (0.5 min) | **"What is the CEO's favorite color?"** | The assistant declines instead of inventing | "I could not find a policy that covers this question" |
+| 7 | MCP (1 min) | terminal: `python demo_mcp.py` | Lists `explain_schema`, `run_sql`, `search_policies`; calls each; shows `DELETE FROM orders` rejected | no LLM or network needed |
+| 8 | Fine-tuning (2 min) | slide, §13.6 and §18.6 | see table below | - |
+| 9 | Evaluation (1 min) | slide, §18.5 | SQL 42/42 correct; end-to-end 50/53; numbers grounded 40/40; retrieval Hit@3 1.00 dev / 0.96 held-out | - |
+| 10 | Limitations (0.5 min) | slide, §27 | Fictional policies, free-tier LLM and its variability, small single-author evaluation sets | - |
+
+Optional extra questions that showed the fixes: **"Can I delete my order?"** (everyday wording -> cancellation policy, about 1-2 s) and **"How many delivery attempts does the carrier make?"** (numeric policy rule -> "up to 3", about 1 s; the rule-based router used to send this to SQL).
+
+**Slide content for the fine-tuning step** (task: route a question to `sql`, `policy` or `both`; models: R0 rules, R1 TF-IDF + logistic regression, R2 fine-tuned DistilBERT, 3 seeds):
+
+| Router | Test acc. | Challenge acc. | Fresh set acc. | Latency |
+|---|---|---|---|---|
+| R0 rule-based | 0.52 | 0.57 | 0.47 | 0.2 ms |
+| R1 TF-IDF + LR (deployed) | 0.98 | 0.90 | 0.97 | 4 ms |
+| R2 DistilBERT | 0.995 | 0.92 | 0.98 | 68 ms (CPU) |
+
+Talking points: (1) the rules scored 100% on their own tuning set but only about 50% on new wording; (2) a classical model nearly matches the transformer, so the cheap one is deployed; (3) one honest error case: "How many delivery attempts does the carrier make?" was sent to SQL because of "how many"; adding training examples of that class fixed it (0.80 -> 0.97 on questions written beforehand) and end-to-end passes went from 47/53 to 50/53; (4) caveats: all data written by the assistant, no human annotation.
+
+**Backup plan (in order):**
+1. *Gemini slow or briefly overloaded (503) or rate limited (429):* the UI shows a clear message; wait a minute and ask again. Answers asked in the last 5 minutes are served instantly from the cache without an LLM call.
+2. *Gemini down or no internet for the LLM:* switch to the recorded material: `docs/demo_recorded_responses.json` (verbatim API responses with SQL, sources and traces) and `docs/screenshots/`; the MCP demo (`python demo_mcp.py`) and policy search work **without internet and without an LLM** because the embedding model is cached locally and the database is a local file.
+3. *Local model:* an optional `ollama` provider exists (§18.7) but has never been tested with a real local model; do not rely on it during the demo unless you have tried it on the demo machine.
+4. *Environment problems:* the database and policy index are prebuilt in `data/processed/` on the demo machine; the fresh-clone procedure is in the Quick start and was verified.
+5. *Last resort:* the six screenshots in §21.5 and the recorded JSON are enough to walk through every step.
+
+**Presentation outline (suggested 10 slides):** 1 problem and goal; 2 architecture diagram (§9.1); 3 data and policy knowledge base; 4 routing and orchestration (LangGraph nodes, bounded repair); 5 safety (read-only layers, refusal guard); 6 live demo (steps 3-7); 7 fine-tuning experiment (table above and one error); 8 evaluation results (SQL, retrieval, end-to-end, with the caveats); 9 limitations and future work (§25, §27); 10 questions. The slides themselves are not in the repository.
+
+**Rehearsal log (to be filled in by the presenter):** rehearsal 1: ____ min; rehearsal 2: ____ min. Target 10-12 minutes; if over, cut step 2 and the optional questions.
+
+**Delivery checklist (verified 2026-12-15):**
+- [x] No secrets: the full git history and working tree were scanned for Google and Anthropic key patterns (0 matches); `.env` is ignored and `.env.example` has always been the blank template.
+- [x] No large files committed (no tracked file over 1 MB; the database, raw CSVs, embeddings and DistilBERT weights are ignored and reproducible).
+- [x] Fresh-clone setup verified (clone, venv, install, build database and index, tests: 387 passed at that time, 390 now).
+- [x] All tests pass (390 passed, 7 opt-in live tests skipped; the live tests also passed when run).
+- [x] Results reproducible from saved seeds and configs (dataset seed 13; evaluation scripts resumable; before/after result files kept).
+- [ ] Zip, if the course requires one: `git archive --format=zip -o ecommerce-policy-assistant.zip HEAD` (tracked files only, so no secrets or data).
+- [ ] Slides / short report and the backup screen recording: to be produced by the presenter.
 
 ---
 
