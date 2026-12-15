@@ -50,5 +50,5 @@ class ModelRouter:
             raise ValueError(f"Model predicted unknown route label {label!r}")
         confidence = float(probabilities[best])
         if confidence < self.min_confidence:
-            return RoutePrediction("both", confidence)
+            return RoutePrediction("both", confidence, fallback=True)
         return RoutePrediction(label, confidence)

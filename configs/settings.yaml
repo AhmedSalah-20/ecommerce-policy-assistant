@@ -21,7 +21,8 @@ policy:
   embedding_model: BAAI/bge-small-en-v1.5
 
 llm:
-  provider: anthropic   # anthropic | gemini | fake (override with LLM_PROVIDER)
+  provider: anthropic   # anthropic | gemini | ollama (local, optional) | fake (override with LLM_PROVIDER)
+  # base_url: http://localhost:11434   # ollama only (LLM_BASE_URL); no API key needed
   model: claude-sonnet-5-5   # override with LLM_MODEL
   api_key: ""                # set LLM_API_KEY in .env, never here
   timeout: 30

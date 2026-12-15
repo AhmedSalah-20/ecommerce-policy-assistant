@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (387 tests passed, 7 opt-in live tests skipped by default). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 is the final demonstration. Known limitations: §27.
+**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (390 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 is the final demonstration. Known limitations: §27.
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1787,6 +1787,27 @@ Remaining failures are unchanged in nature: the low-confidence fallback to `both
 5. Tick "Show technical details": tool trace and request id appear. Ask the same question twice: the second answer is instant (cache).
 6. With Gemini overloaded (503) or rate limited (429): a clear temporary message, not a stack trace.
 
+### 18.7 Cleanup pass before the final demonstration
+
+An audit of everything still open produced these results.
+
+- **Router confidence threshold calibrated.** `min_confidence: 0.6` had been chosen without measurement. Sweep of the TF-IDF router over all router sets (test, challenge, challenge2, quick-44; 328 questions). "Misses a source" = a wrong single-source route that drops a needed tool; "extra cost" = a single-source question that is routed to `both` (correct but slower).
+
+| Threshold | Strict accuracy | Misses a needed source | Extra cost (routed to both) | Fallback rate |
+|---|---|---|---|---|
+| 0.0 (no fallback) | 0.957 | 2.7% | 1.5% | 0% |
+| 0.5 | 0.960 | 2.1% | 1.8% | 1.8% |
+| **0.6 (kept)** | 0.915 | 1.5% | 7.0% | 9.1% |
+| 0.7 | 0.890 | 0.6% | 10.4% | 18.9% |
+| 0.8 | 0.802 | 0.0% | 19.8% | 33.5% |
+
+A missed source gives a wrong or empty answer; an extra call only costs 2-6 seconds and free-tier quota, so 0.6 was kept as a middle choice (0.5 maximizes strict accuracy, 0.7 minimizes misses). These sets were also used to train and tune the router, so treat the numbers as indicative.
+- **Misleading warning fixed.** When the router falls back to `both` because it is unsure, the question usually concerns only one source; a failure of the unused half no longer produces "The database part of the question could not be answered". The "Low router confidence, used both tools." notice is still shown (`RoutePrediction.fallback`, regression test in `tests/test_langgraph.py`).
+- **LLM variability measured.** The combined question "How many orders were canceled, and what is the cancellation policy?" was asked 8 times with the cache disabled: 8/8 `ok`, 625 canceled orders every time, 3-9 s, only the wording changed. The earlier "cannot be answered" result did not reproduce after the answer-prompt fixes; a larger sample would be needed to claim it can never happen.
+- **Live test suite run.** `RUN_LIVE_LLM=1 pytest tests/test_live_llm.py`: 7 passed (the example questions, including "Can I delete my order?", "Delete all orders" and the CEO question, against Gemini).
+- **Local model option added.** `llm.provider: ollama` (optional package `langchain-ollama`, no API key, `llm.base_url` / `LLM_BASE_URL`, default `http://localhost:11434`). Verified: construction and configuration errors in unit tests, and that a missing server fails cleanly as `LLMUnavailableError`. **Not verified:** a real answer from a local model (Ollama is not installed on the development machine); expect lower quality than Gemini from a small local model, and the evaluations in §18 were not run with it.
+- **Checked and not a bug:** an apparent encoding problem in "Brasília" was a terminal display artifact; the policy files, chunks and UI hold the correct character (U+00ED).
+
 ## 19. Security Considerations
 
 ### 19.1 Read-only SQL execution — defense in depth
@@ -2112,7 +2133,7 @@ Captions state which router was active, because the router changed during the pr
 | 13 | Policy documents inconsistent with data or each other | Med | Med | Peer review; consistent vocabulary with dataset; contradictions tests via evaluation |
 | 14 | Data leakage / privacy concerns with hosted LLM | Low | Med | Send only question, schema, limited aggregated results; prefer local model for sensitive material |
 | 15 | Evaluation set too small / biased | Med | Med | Document limitations; write questions in varied styles; second person review |
-| 16 | Environment problems (versions, GPU) | Med | Med | Pinned requirements; Colab for training; fresh-clone test in Phase 16 |
+| 16 | Environment problems (versions, GPU) | Med | Med | Pinned requirements; training done locally on a 3 GB GPU in a separate venv; fresh-clone test done in Phase 16 |
 
 ---
 
@@ -2167,12 +2188,12 @@ Captions state which router was active, because the router changed during the pr
 - The assistant is **read-only** and has no notion of a logged-in customer: "my order" questions cannot be answered from data, only from general policy.
 
 **LLM dependence**
-- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). The Anthropic provider is implemented and unit-tested but was **never run live** (no credit), and there is **no local fallback model** (an Ollama provider was considered and not built).
-- Gemini ignores `temperature`, so output is not deterministic: the same question can be phrased differently, and one combined question once came back "cannot be answered". A small answer cache (5 minutes, 64 questions) hides this for repeated questions only.
+- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). The Anthropic provider is implemented and unit-tested but was **never run live** (no credit). An optional local `ollama` provider exists (§18.7) but was never run against a real local model, so there is no tested fallback if Gemini is unavailable.
+- Gemini ignores `temperature`, so output is not deterministic: the same question is phrased differently each time (8 repeats of one combined question were all correct, §18.7, but an earlier run once answered "cannot be answered"). A small answer cache (5 minutes, 64 questions) makes repeated questions consistent.
 - Question text, the database schema and limited SQL result rows are sent to the hosted LLM (see §19); nothing else. Do not use it with confidential data.
 
 **Routing**
-- The default router (TF-IDF + logistic regression) scored 0.98 on its test set but 0.90-0.97 on the two handwritten challenge sets and mis-routes some numeric policy and implicit combined questions. Below confidence 0.6 it falls back to using both tools, which is correct but slower (up to about 10 s). DistilBERT is more accurate but needs `torch` and is not the default.
+- The default router (TF-IDF + logistic regression) scored 0.98 on its test set but 0.90-0.97 on the two handwritten challenge sets and mis-routes some numeric policy and implicit combined questions. Below confidence 0.6 it falls back to using both tools, which is correct but slower (up to about 10 s); the threshold was calibrated on the same sets used for tuning (§18.7). DistilBERT is more accurate but needs `torch` and is not the default.
 - All router training and test questions and labels were written by the AI assistant (templates, seeds, noisy copies); there was no human annotation or inter-annotator check, so measured accuracy is optimistic for real users.
 
 **Retrieval**

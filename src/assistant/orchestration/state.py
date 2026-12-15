@@ -12,6 +12,7 @@ class AssistantState(TypedDict, total=False):
     question: str
     route: str
     route_confidence: float
+    route_fallback: bool  # 'both' chosen because the router was unsure, not because the question needs both
     refused: bool  # a data-modification request was refused before any tool or LLM call
     sql_question: str
     policy_question: str

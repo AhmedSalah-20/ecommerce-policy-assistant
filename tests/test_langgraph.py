@@ -282,3 +282,22 @@ def test_repeated_question_is_served_from_cache_and_errors_are_not_cached(backen
     assert first.status == second.status == "ok" and second.answer == first.answer
     assert len(calls(model, "sql")) == 1  # second call never reached the LLM
     assert second.question == "  how many ORDERS are there? "
+
+
+def test_low_confidence_fallback_does_not_blame_the_unused_half(backend):
+    """A policy question routed to 'both' only because the router was unsure must not warn that the
+    database part failed (the question never had one)."""
+    from assistant.routing.base import RoutePrediction
+
+    class UnsureRouter:
+        def predict(self, question):
+            return RoutePrediction("both", 0.52, fallback=True)
+
+    llm, _ = scripted_llm(
+        split=[split("How many delivery attempts are there?", "How many delivery attempts does the carrier make?")],
+        sql=[unsupported("no such data")],
+        answer=[answered("The carrier makes up to 3 delivery attempts.", ["delivery_policy#failed-delivery"])],
+    )
+    result = Assistant(UnsureRouter(), llm, backend).answer("How many delivery attempts does the carrier make?")
+    assert result.status == "ok"
+    assert result.warnings == ["Low router confidence, used both tools."]

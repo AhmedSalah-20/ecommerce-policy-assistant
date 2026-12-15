@@ -128,7 +128,9 @@ class Nodes:
             "sql_question": state["question"],
             "policy_question": state["question"],
         }
-        if prediction.confidence < 0.5 and prediction.label == "both":
+        low = prediction.confidence < 0.5 and prediction.label == "both"
+        if low or prediction.fallback:
+            update["route_fallback"] = True
             update["warnings"] = ["Low router confidence, used both tools."]
         return update
 
@@ -217,9 +219,10 @@ class Nodes:
             return self._abstain({**state, "policy_found": False, "policy_sources": []}, cleared=True)
         answer = result.answer
         warnings: list[str] = []
-        if state["route"] != "policy" and not sql_ok and state.get("sql_status"):
+        unsure = state.get("route_fallback", False)  # the other half may simply not apply to this question
+        if state["route"] != "policy" and not sql_ok and state.get("sql_status") and not unsure:
             warnings.append("The database part of the question could not be answered.")
-        if state["route"] != "sql" and not policy_ok:
+        if state["route"] != "sql" and not policy_ok and not unsure:
             warnings.append("No relevant policy was found for the policy part.")
         update: Update = {"answer": answer, "status": "ok", "warnings": warnings}
         if policy_ok:
