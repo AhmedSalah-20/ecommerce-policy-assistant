@@ -3,7 +3,7 @@
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
 **Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–14 are completed (Phase 14: SQL 42/42 correct, end-to-end 47/53, see §18.5). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
+**Progress:** Phases 0–15 are completed except the manual UI pass (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (339 tests). Phases 0–12 form the MVP; its live demo is the next step, followed by Phase 13 (router fine-tuning). Next: Phase 12 (Streamlit frontend).
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -1552,11 +1552,11 @@ Work top to bottom; test each item before moving on.
 - [x] (Optional) Compare BM25 vs. embedding retrieval (§18.3.1)
 
 ### Phase 15 — Testing & debugging
-- [ ] Fix the most frequent failure categories
-- [ ] Add regression tests for fixed bugs
-- [ ] Re-run evaluation and record before/after
-- [ ] Manual test of every UI path
-- [ ] Verify security tests again after changes
+- [x] Fix the most frequent failure categories (router: numeric policy questions, §18.6)
+- [x] Add regression tests for fixed bugs
+- [x] Re-run evaluation and record before/after (§18.6)
+- [ ] Manual test of every UI path (checklist in §18.6; automated AppTest coverage done; manual pass pending the user)
+- [x] Verify security tests again after changes
 
 ### Phase 16 — Documentation
 - [ ] Update README with real results and screenshots
@@ -1732,7 +1732,47 @@ By category: SQL 11/12, policy 9/12, combined 9/10, ambiguous 5/6, missing infor
 3. *Ambiguous gold definition (1):* "How many orders were delivered in 2017" was answered 40,930 (orders delivered in 2017) while the gold counted orders placed in 2017 (43,428). Both are defensible readings; the gold question should have said "placed". It was kept as written to avoid tuning the test set after seeing results.
 4. *Too-narrow source expectation (1):* "Tell me about returns" retrieved the return-versus-refund, defective-items and exclusions sections instead of the return-window section I listed; the answer itself was reasonable.
 
-**Limits:** all datasets are small and authored by the assistant (one author, no inter-annotator check), single run per question with a non-deterministic LLM, groundedness is checked automatically for numbers only (no LLM judge and no full manual rubric review of every answer), and the ambiguous category (6 questions) only checks for a plausible figure, not whether the stated assumption was good. **Next improvements:** retrain the router with more "how many ... in the policy" examples and re-measure on a fresh set; split the end-to-end evaluation into repeated runs to estimate LLM variance.
+**Limits:** all datasets are small and authored by the assistant (one author, no inter-annotator check), single run per question with a non-deterministic LLM, groundedness is checked automatically for numbers only (no LLM judge and no full manual rubric review of every answer), and the ambiguous category (6 questions) only checks for a plausible figure, not whether the stated assumption was good. **Next improvements:** (done in Phase 15, see §18.6: router retrained with more numeric-policy examples); split the end-to-end evaluation into repeated runs to estimate LLM variance.
+
+### 18.6 Stabilization results (Phase 15, completed)
+
+**Most frequent failure category:** the router sending policy rules that ask for a number ("How many delivery attempts...", "maximum number of installments") to SQL (2 of the 6 failures in §18.5, and 5 of the 6 router errors on a fresh set).
+
+**Fix and how it was measured.** Before changing anything, a fresh 30-question set (`challenge2`: 14 numeric policy rules, 10 data questions with the same wording, 6 combined) was written and the current routers were measured on it. Then 12 numeric-policy templates, 9 data look-alike templates and 150 combined questions were added to the training and validation data only (train 1,157, val 278); the test, challenge and fresh sets were not touched, no question of the fresh or challenge sets was allowed into training, and R1 and R2 (3 seeds) were retrained.
+
+| Router (accuracy) | Test (182) | Challenge (72) | Fresh `challenge2` (30) | Quick-44 |
+|---|---|---|---|---|
+| R1 TF-IDF + LR (default), before | 0.929 | 0.861 | 0.800 | 0.932 |
+| R1 TF-IDF + LR (default), after | 0.978 | 0.903 | 0.967 | 0.955 |
+| R2 DistilBERT, before | 0.987 | 0.944 | 0.833 | 0.962 |
+| R2 DistilBERT, after (3 seeds) | 0.995 | 0.917 | 0.978 | 0.977 |
+
+No set got worse for R1; R2's challenge accuracy fell from 0.944 to 0.917 (2 questions of 72, within seed noise of about 0.01-0.03). Files: `router_comparison_before_phase15.json` and `router_comparison.json`.
+
+**End to end, same 53 questions, same LLM (before -> after):**
+
+| Metric | Before | After |
+|---|---|---|
+| Passed | 47/53 | 50/53 |
+| Route accuracy | 36/40 | 39/40 |
+| Tool selection | 32/35 | 34/35 |
+| Expected status | 52/53 | 53/53 |
+| Expected source retrieved | 20/23 | 22/23 |
+| Numbers grounded | 40/40 | 40/40 |
+| Policy category | 9/12 | 12/12 |
+| Mean latency | 4.8 s | 5.0 s |
+
+Remaining failures are unchanged in nature: the low-confidence fallback to `both` (e2e-008), the ambiguous gold definition of "delivered in 2017" (e2e-026) and a too-narrow expected section (e2e-039). **Honest reading:** the improvement is real for the failure class (the fresh set shows it on unseen wording), but the end-to-end re-run is not an independent test, because the new templates were written after seeing those failures (the two failing questions themselves were not copied into training). One LLM run per question; a difference of one question is within noise. Files: `e2e_eval_before_phase15.json`, `e2e_eval.json`.
+
+**Regression tests added:** `tests/test_security_regression.py` (14 tests: a fully "obedient" compromised LLM emitting 12 forms of destructive SQL, including a CTE delete, ATTACH, PRAGMA, `load_extension`, `readfile` and stacked statements, never executes anything and `orders` keeps its row count; injection text in a question is treated as data; tool arguments are bounded), `tests/test_evaluation_sets.py` (gold SQL re-executes to the stored results, set balance and chunk ids), `tests/test_result_compare.py`, `tests/test_router_dataset.py` (no leakage between splits, challenge questions never in training), `tests/test_router_factory.py`, an API concurrency test, and an answer-cache test. The existing layered SQL protections (§19.1) were re-verified by the full suite after all changes.
+
+**Manual UI pass (to be done by the user; automated `AppTest` coverage exists in `tests/test_frontend.py`):**
+1. Click each of the six example buttons: the text box fills, and the answer matches the example's type (SQL table, policy sources, both, "cannot be answered", refused banner).
+2. Ask "How do I remove my order?" (policy, one tool) and "Can I delete my order?" (answers from the cancellation policy).
+3. Submit an empty question and a question longer than 500 characters: a clear validation message, no crash.
+4. Stop the API and ask a question: the "cannot reach the backend" screen; restart the API and ask again: it recovers.
+5. Tick "Show technical details": tool trace and request id appear. Ask the same question twice: the second answer is instant (cache).
+6. With Gemini overloaded (503) or rate limited (429): a clear temporary message, not a stack trace.
 
 ## 19. Security Considerations
 

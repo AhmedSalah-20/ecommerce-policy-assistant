@@ -1,6 +1,6 @@
 {
   "R0 rule-based": {
-    "latency_ms": 0.23,
+    "latency_ms": 0.34,
     "test": {
       "accuracy_mean": 0.5164835164835165,
       "macro_f1_mean": 0.5384649859943978,
@@ -658,6 +658,117 @@
         }
       ]
     },
+    "challenge2": {
+      "accuracy_mean": 0.4666666666666667,
+      "macro_f1_mean": 0.3911513323278029,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.4666666666666667,
+          "macro_f1": 0.3911513323278029,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 10,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 5,
+              "policy": 3,
+              "both": 6
+            },
+            "both": {
+              "sql": 5,
+              "policy": 0,
+              "both": 1
+            }
+          },
+          "errors": [
+            [
+              "How many business days does support need to answer an e-mail?",
+              "policy",
+              "both"
+            ],
+            [
+              "What is the minimum amount of each installment?",
+              "policy",
+              "both"
+            ],
+            [
+              "How many hours does support take to confirm a cancellation request?",
+              "policy",
+              "both"
+            ],
+            [
+              "How many months is a voucher valid?",
+              "policy",
+              "sql"
+            ],
+            [
+              "How many days does the seller have to ship after the order is approved?",
+              "policy",
+              "both"
+            ],
+            [
+              "How many business days does a seller get to answer a dispute?",
+              "policy",
+              "sql"
+            ],
+            [
+              "How many payment methods are accepted at checkout?",
+              "policy",
+              "both"
+            ],
+            [
+              "What is the maximum number of days for a refund to be completed?",
+              "policy",
+              "both"
+            ],
+            [
+              "How many times will the carrier try to deliver my package?",
+              "policy",
+              "sql"
+            ],
+            [
+              "How many business days does a supervisor have to answer an escalated case?",
+              "policy",
+              "sql"
+            ],
+            [
+              "Up to how many installments can a credit card purchase be split into?",
+              "policy",
+              "sql"
+            ],
+            [
+              "How many orders used 12 installments, and what is the installment limit?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many orders are paid by voucher, and how many months is a voucher valid?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many boleto orders exist, and how many days is a boleto valid for?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many orders are in shipped status, and how many delivery attempts does the carrier make?",
+              "both",
+              "sql"
+            ],
+            [
+              "How many 1-star reviews are there, and how many business days does an escalated case take?",
+              "both",
+              "sql"
+            ]
+          ]
+        }
+      ]
+    },
     "quick44": {
       "accuracy_mean": 1.0,
       "macro_f1_mean": 1.0,
@@ -690,21 +801,21 @@
     }
   },
   "R1 tfidf+lr": {
-    "latency_ms": 4.29,
+    "latency_ms": 7.66,
     "test": {
-      "accuracy_mean": 0.9285714285714286,
-      "macro_f1_mean": 0.9293416019736097,
+      "accuracy_mean": 0.978021978021978,
+      "macro_f1_mean": 0.976802731113076,
       "macro_f1_std": 0.0,
       "runs": [
         {
           "seed": "",
-          "accuracy": 0.9285714285714286,
-          "macro_f1": 0.9293416019736097,
+          "accuracy": 0.978021978021978,
+          "macro_f1": 0.976802731113076,
           "confusion_matrix": {
             "sql": {
-              "sql": 62,
+              "sql": 71,
               "policy": 0,
-              "both": 11
+              "both": 2
             },
             "policy": {
               "sql": 0,
@@ -712,44 +823,14 @@
               "both": 0
             },
             "both": {
-              "sql": 1,
-              "policy": 1,
+              "sql": 0,
+              "policy": 2,
               "both": 50
             }
           },
           "errors": [
             [
-              "Units sold for watches and gifts during 2016.",
-              "sql",
-              "both"
-            ],
-            [
-              "sports and leisure items sold 2018",
-              "sql",
-              "both"
-            ],
-            [
-              "number of orders in 2016 plus the rules about refusing a delivery",
-              "both",
-              "sql"
-            ],
-            [
               "How many items were sold in the bed and bath category in 2016?",
-              "sql",
-              "both"
-            ],
-            [
-              "Units sold for sports and leisure during 2018.",
-              "sql",
-              "both"
-            ],
-            [
-              "sports and leisure items sold 2017",
-              "sql",
-              "both"
-            ],
-            [
-              "How many items were sold in the watches and gifts category in 2016?",
               "sql",
               "both"
             ],
@@ -759,24 +840,9 @@
               "both"
             ],
             [
-              "Units sold for sports and leisure during 2016.",
-              "sql",
-              "both"
-            ],
-            [
-              "What percentage of orders in 2016 were delivered?",
-              "sql",
-              "both"
-            ],
-            [
-              "What percentage of orders in 2018 were approved?",
-              "sql",
-              "both"
-            ],
-            [
-              "Units sold for sports and leisure during 2017.",
-              "sql",
-              "both"
+              "number of 10-star reviews and if I return a watch, how is a debit card payment refunded?",
+              "both",
+              "policy"
             ],
             [
               "What is the average review score, and how do I file a complaint about a bad product?",
@@ -788,23 +854,23 @@
       ]
     },
     "challenge": {
-      "accuracy_mean": 0.8611111111111112,
-      "macro_f1_mean": 0.8632199546485261,
+      "accuracy_mean": 0.9027777777777778,
+      "macro_f1_mean": 0.9025654048236623,
       "macro_f1_std": 0.0,
       "runs": [
         {
           "seed": "",
-          "accuracy": 0.8611111111111112,
-          "macro_f1": 0.8632199546485261,
+          "accuracy": 0.9027777777777778,
+          "macro_f1": 0.9025654048236623,
           "confusion_matrix": {
             "sql": {
-              "sql": 21,
-              "policy": 0,
-              "both": 3
+              "sql": 23,
+              "policy": 1,
+              "both": 0
             },
             "policy": {
-              "sql": 1,
-              "policy": 21,
+              "sql": 0,
+              "policy": 22,
               "both": 2
             },
             "both": {
@@ -817,17 +883,7 @@
             [
               "Give me the mean number of days it takes between purchase and delivery",
               "sql",
-              "both"
-            ],
-            [
-              "How big is the share of orders reviewed with 1 star?",
-              "sql",
-              "both"
-            ],
-            [
-              "Compare the number of orders between 2017 and 2018",
-              "sql",
-              "both"
+              "policy"
             ],
             [
               "Someone told me boleto payments expire; is that right and after how many days?",
@@ -838,11 +894,6 @@
               "How are disputes between buyers and sellers resolved?",
               "policy",
               "both"
-            ],
-            [
-              "Is there a limit on how many installments I can choose?",
-              "policy",
-              "sql"
             ],
             [
               "Count the canceled orders, then tell me whether cancelling costs anything.",
@@ -868,15 +919,51 @@
         }
       ]
     },
-    "quick44": {
-      "accuracy_mean": 0.9318181818181818,
-      "macro_f1_mean": 0.9335417668751003,
+    "challenge2": {
+      "accuracy_mean": 0.9666666666666667,
+      "macro_f1_mean": 0.9568151147098516,
       "macro_f1_std": 0.0,
       "runs": [
         {
           "seed": "",
-          "accuracy": 0.9318181818181818,
-          "macro_f1": 0.9335417668751003,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9568151147098516,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 9,
+              "policy": 0,
+              "both": 1
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 14,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 6
+            }
+          },
+          "errors": [
+            [
+              "On average, how many days pass between order approval and shipment to the carrier?",
+              "sql",
+              "both"
+            ]
+          ]
+        }
+      ]
+    },
+    "quick44": {
+      "accuracy_mean": 0.9545454545454546,
+      "macro_f1_mean": 0.9553571428571429,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "",
+          "accuracy": 0.9545454545454546,
+          "macro_f1": 0.9553571428571429,
           "confusion_matrix": {
             "sql": {
               "sql": 15,
@@ -884,8 +971,8 @@
               "both": 0
             },
             "policy": {
-              "sql": 1,
-              "policy": 13,
+              "sql": 0,
+              "policy": 14,
               "both": 0
             },
             "both": {
@@ -895,11 +982,6 @@
             }
           },
           "errors": [
-            [
-              "What is the estimated delivery time?",
-              "policy",
-              "sql"
-            ],
             [
               "What was the average review score in 2017, and can customers return an opened product?",
               "both",
@@ -916,11 +998,11 @@
     }
   },
   "R2 distilbert": {
-    "latency_ms": 67.85,
+    "latency_ms": 53.29,
     "test": {
-      "accuracy_mean": 0.9871794871794872,
-      "macro_f1_mean": 0.9877457000404886,
-      "macro_f1_std": 0.00995164230243073,
+      "accuracy_mean": 0.9945054945054945,
+      "macro_f1_mean": 0.9947825737964803,
+      "macro_f1_std": 0.0,
       "runs": [
         {
           "seed": "1",
@@ -953,8 +1035,8 @@
         },
         {
           "seed": "2",
-          "accuracy": 0.9725274725274725,
-          "macro_f1": 0.9736719525285052,
+          "accuracy": 0.9945054945054945,
+          "macro_f1": 0.9947825737964803,
           "confusion_matrix": {
             "sql": {
               "sql": 73,
@@ -962,8 +1044,8 @@
               "both": 0
             },
             "policy": {
-              "sql": 5,
-              "policy": 52,
+              "sql": 1,
+              "policy": 56,
               "both": 0
             },
             "both": {
@@ -973,26 +1055,6 @@
             }
           },
           "errors": [
-            [
-              "returns of opened toy",
-              "policy",
-              "sql"
-            ],
-            [
-              "reutrns of opened book",
-              "policy",
-              "sql"
-            ],
-            [
-              "returns of opened book",
-              "policy",
-              "sql"
-            ],
-            [
-              "returns of opened blender",
-              "policy",
-              "sql"
-            ],
             [
               "rteurns of opened toy",
               "policy",
@@ -1032,23 +1094,23 @@
       ]
     },
     "challenge": {
-      "accuracy_mean": 0.9444444444444444,
-      "macro_f1_mean": 0.9445315809538946,
-      "macro_f1_std": 0.011394689433194908,
+      "accuracy_mean": 0.9166666666666666,
+      "macro_f1_mean": 0.9162523648563646,
+      "macro_f1_std": 0.02981910856439923,
       "runs": [
         {
           "seed": "1",
-          "accuracy": 0.9305555555555556,
-          "macro_f1": 0.930702947845805,
+          "accuracy": 0.9027777777777778,
+          "macro_f1": 0.9025547996976568,
           "confusion_matrix": {
             "sql": {
-              "sql": 21,
-              "policy": 1,
-              "both": 2
+              "sql": 20,
+              "policy": 3,
+              "both": 1
             },
             "policy": {
-              "sql": 0,
-              "policy": 23,
+              "sql": 1,
+              "policy": 22,
               "both": 1
             },
             "both": {
@@ -1071,12 +1133,22 @@
             [
               "Give me the mean number of days it takes between purchase and delivery",
               "sql",
-              "both"
+              "policy"
+            ],
+            [
+              "What's the median payment per order?",
+              "sql",
+              "policy"
             ],
             [
               "Someone told me boleto payments expire; is that right and after how many days?",
               "policy",
               "both"
+            ],
+            [
+              "How are disputes between buyers and sellers resolved?",
+              "policy",
+              "sql"
             ],
             [
               "Count the canceled orders, then tell me whether cancelling costs anything.",
@@ -1087,18 +1159,18 @@
         },
         {
           "seed": "2",
-          "accuracy": 0.9444444444444444,
-          "macro_f1": 0.9442810457516341,
+          "accuracy": 0.9583333333333334,
+          "macro_f1": 0.9576417233560091,
           "confusion_matrix": {
             "sql": {
               "sql": 21,
-              "policy": 1,
-              "both": 2
+              "policy": 2,
+              "both": 1
             },
             "policy": {
               "sql": 0,
-              "policy": 23,
-              "both": 1
+              "policy": 24,
+              "both": 0
             },
             "both": {
               "sql": 0,
@@ -1120,29 +1192,24 @@
             [
               "Give me the mean number of days it takes between purchase and delivery",
               "sql",
-              "both"
-            ],
-            [
-              "Someone told me boleto payments expire; is that right and after how many days?",
-              "policy",
-              "both"
+              "policy"
             ]
           ]
         },
         {
           "seed": "3",
-          "accuracy": 0.9583333333333334,
-          "macro_f1": 0.9586107492642447,
+          "accuracy": 0.8888888888888888,
+          "macro_f1": 0.8885605715154279,
           "confusion_matrix": {
             "sql": {
-              "sql": 23,
-              "policy": 1,
-              "both": 0
+              "sql": 19,
+              "policy": 3,
+              "both": 2
             },
             "policy": {
               "sql": 0,
-              "policy": 23,
-              "both": 1
+              "policy": 22,
+              "both": 2
             },
             "both": {
               "sql": 0,
@@ -1152,9 +1219,34 @@
           },
           "errors": [
             [
+              "I'd like to know the count of orders that ended up delivered during 2018.",
+              "sql",
+              "both"
+            ],
+            [
               "Could you tell me which product category earns us the most money?",
               "sql",
               "policy"
+            ],
+            [
+              "Give me the mean number of days it takes between purchase and delivery",
+              "sql",
+              "policy"
+            ],
+            [
+              "List every state together with its number of customers, biggest first",
+              "sql",
+              "both"
+            ],
+            [
+              "What's the median payment per order?",
+              "sql",
+              "policy"
+            ],
+            [
+              "If I change my mind about a purchase, am I able to send it back and for how long?",
+              "policy",
+              "both"
             ],
             [
               "Someone told me boleto payments expire; is that right and after how many days?",
@@ -1170,18 +1262,18 @@
         }
       ]
     },
-    "quick44": {
-      "accuracy_mean": 0.9621212121212122,
-      "macro_f1_mean": 0.961604473976245,
-      "macro_f1_std": 0.010816729455575026,
+    "challenge2": {
+      "accuracy_mean": 0.9777777777777777,
+      "macro_f1_mean": 0.9761988066081634,
+      "macro_f1_std": 0.017904735294790784,
       "runs": [
         {
           "seed": "1",
-          "accuracy": 0.9772727272727273,
-          "macro_f1": 0.9769016328156113,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9717813051146384,
           "confusion_matrix": {
             "sql": {
-              "sql": 15,
+              "sql": 10,
               "policy": 0,
               "both": 0
             },
@@ -1193,12 +1285,12 @@
             "both": {
               "sql": 0,
               "policy": 0,
-              "both": 15
+              "both": 6
             }
           },
           "errors": [
             [
-              "What is the estimated delivery time?",
+              "How many payment methods are accepted at checkout?",
               "policy",
               "sql"
             ]
@@ -1206,13 +1298,72 @@
         },
         {
           "seed": "2",
-          "accuracy": 0.9545454545454546,
-          "macro_f1": 0.95394353514487,
+          "accuracy": 0.9666666666666667,
+          "macro_f1": 0.9568151147098516,
           "confusion_matrix": {
             "sql": {
-              "sql": 13,
-              "policy": 1,
+              "sql": 9,
+              "policy": 0,
               "both": 1
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 14,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 6
+            }
+          },
+          "errors": [
+            [
+              "On average, how many days pass between order approval and shipment to the carrier?",
+              "sql",
+              "both"
+            ]
+          ]
+        },
+        {
+          "seed": "3",
+          "accuracy": 1.0,
+          "macro_f1": 1.0,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 10,
+              "policy": 0,
+              "both": 0
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 14,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 6
+            }
+          },
+          "errors": []
+        }
+      ]
+    },
+    "quick44": {
+      "accuracy_mean": 0.9772727272727273,
+      "macro_f1_mean": 0.9770114942528737,
+      "macro_f1_std": 0.0,
+      "runs": [
+        {
+          "seed": "1",
+          "accuracy": 0.9772727272727273,
+          "macro_f1": 0.9770114942528737,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 14,
+              "policy": 1,
+              "both": 0
             },
             "policy": {
               "sql": 0,
@@ -1230,18 +1381,13 @@
               "Can I see the count of orders by status?",
               "sql",
               "policy"
-            ],
-            [
-              "What is the average number of days between purchase and delivery for delivered orders?",
-              "sql",
-              "both"
             ]
           ]
         },
         {
-          "seed": "3",
-          "accuracy": 0.9545454545454546,
-          "macro_f1": 0.953968253968254,
+          "seed": "2",
+          "accuracy": 0.9772727272727273,
+          "macro_f1": 0.9770114942528737,
           "confusion_matrix": {
             "sql": {
               "sql": 14,
@@ -1249,8 +1395,8 @@
               "both": 0
             },
             "policy": {
-              "sql": 1,
-              "policy": 13,
+              "sql": 0,
+              "policy": 14,
               "both": 0
             },
             "both": {
@@ -1264,11 +1410,35 @@
               "Can I see the count of orders by status?",
               "sql",
               "policy"
-            ],
+            ]
+          ]
+        },
+        {
+          "seed": "3",
+          "accuracy": 0.9772727272727273,
+          "macro_f1": 0.9770114942528737,
+          "confusion_matrix": {
+            "sql": {
+              "sql": 14,
+              "policy": 1,
+              "both": 0
+            },
+            "policy": {
+              "sql": 0,
+              "policy": 14,
+              "both": 0
+            },
+            "both": {
+              "sql": 0,
+              "policy": 0,
+              "both": 15
+            }
+          },
+          "errors": [
             [
-              "What is the estimated delivery time?",
-              "policy",
-              "sql"
+              "Can I see the count of orders by status?",
+              "sql",
+              "policy"
             ]
           ]
         }

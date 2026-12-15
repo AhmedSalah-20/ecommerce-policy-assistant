@@ -24,7 +24,7 @@ def latency_ms(router, questions) -> float:
 
 
 def main() -> None:
-    sets = {"test": load("test"), "challenge": load("challenge"), "quick44": load_dataset(DATASET_PATH)}
+    sets = {"test": load("test"), "challenge": load("challenge"), "challenge2": load("challenge2"), "quick44": load_dataset(DATASET_PATH)}
     routers = {"R0 rule-based": [("", RuleBasedRouter())]}
     if (MODELS / "tfidf_lr.joblib").exists():
         routers["R1 tfidf+lr"] = [("", ModelRouter(MODELS / "tfidf_lr.joblib"))]
@@ -52,7 +52,8 @@ def main() -> None:
             print(f"{name:16s} {set_name:10s} {statistics.mean(accs):7.3f} {statistics.mean(f1s):8.3f}"
                   f"  ±{report[name][set_name]['macro_f1_std']:.3f} (n={len(variants)})")
         print(f"{name:16s} latency {report[name]['latency_ms']} ms/question (CPU/GPU default device)")
-    out = ROOT / "evaluation" / "results" / "router_comparison.json"
+    import sys
+    out = ROOT / "evaluation" / "results" / (sys.argv[1] if len(sys.argv) > 1 else "router_comparison.json")
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print("saved", out)
 
