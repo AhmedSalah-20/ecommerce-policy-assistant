@@ -1,0 +1,195 @@
+tables:
+  category_translation:
+    description: Maps source Portuguese product category names to English display names.
+    columns:
+      product_category_name:
+        description: Portuguese category identifier used by products.
+      product_category_name_english:
+        description: English category label; two missing source mappings were added during database build.
+    relationships: []
+
+  customers:
+    description: Customer location and identity; each row represents a customer_id associated with an order.
+    columns:
+      customer_id:
+        description: Order-scoped customer identifier; it is not a unique person identifier.
+      customer_unique_id:
+        description: Stable person-level identifier; use COUNT(DISTINCT customer_unique_id) to count people.
+      customer_zip_code_prefix:
+        description: Customer postal-code prefix, stored as text to preserve leading zeroes.
+      customer_city:
+        description: Customer city.
+      customer_state:
+        description: Customer state abbreviation.
+    relationships: []
+
+  sellers:
+    description: Seller identifiers and location information.
+    columns:
+      seller_id:
+        description: Unique seller identifier.
+      seller_zip_code_prefix:
+        description: Seller postal-code prefix, stored as text to preserve leading zeroes.
+      seller_city:
+        description: Seller city.
+      seller_state:
+        description: Seller state abbreviation.
+    relationships: []
+
+  products:
+    description: Product categories and physical attributes.
+    columns:
+      product_id:
+        description: Unique product identifier.
+      product_category_name:
+        description: Portuguese category identifier; NULL for 610 products without a category.
+      product_name_length:
+        description: Character length of the product name; renamed from the source CSV spelling product_name_lenght.
+      product_description_length:
+        description: Character length of the product description; renamed from product_description_lenght.
+      product_photos_qty:
+        description: Number of product photos; NULL values are retained from source data.
+      product_weight_g:
+        description: Product weight in grams.
+      product_length_cm:
+        description: Product length in centimeters.
+      product_height_cm:
+        description: Product height in centimeters.
+      product_width_cm:
+        description: Product width in centimeters.
+    relationships:
+      - from_columns: [product_category_name]
+        to_table: category_translation
+        to_columns: [product_category_name]
+        description: Join to retrieve the English category label; use LEFT JOIN to retain products with NULL categories.
+
+  orders:
+    description: One row per order, with customer, status, and lifecycle timestamps.
+    columns:
+      order_id:
+        description: Unique order identifier.
+      customer_id:
+        description: Order-scoped customer identifier; joins to customers.customer_id.
+      order_status:
+        description: Current recorded order status.
+        allowed_values: [delivered, shipped, canceled, unavailable, invoiced, processing, created, approved]
+      order_purchase_timestamp:
+        description: Timestamp when the order was placed, stored as ISO-8601 text.
+      order_approved_at:
+        description: Timestamp when payment was approved; NULL when not available.
+      order_delivered_carrier_date:
+        description: Timestamp when the order was handed to the carrier; NULL when not available.
+      order_delivered_customer_date:
+        description: Timestamp when delivery to the customer was recorded; NULL for 2,965 orders, including 8 with delivered status.
+      order_estimated_delivery_date:
+        description: Estimated delivery timestamp; the dataset extends through 2018-11-12 for this field.
+    relationships:
+      - from_columns: [customer_id]
+        to_table: customers
+        to_columns: [customer_id]
+        description: Join to the customer row for this order.
+
+  order_items:
+    description: Line items for orders, including product, seller, price, and freight value.
+    columns:
+      order_id:
+        description: Order containing this line item.
+      order_item_id:
+        description: Item sequence number within an order.
+      product_id:
+        description: Product sold in this line item.
+      seller_id:
+        description: Seller responsible for this line item.
+      shipping_limit_date:
+        description: Seller shipping deadline, stored as ISO-8601 text.
+      price:
+        description: Item price in Brazilian reais (BRL), excluding freight.
+      freight_value:
+        description: Freight charged for this line item in BRL.
+    relationships:
+      - from_columns: [order_id]
+        to_table: orders
+        to_columns: [order_id]
+        description: Join to the parent order.
+      - from_columns: [product_id]
+        to_table: products
+        to_columns: [product_id]
+        description: Join to product details.
+      - from_columns: [seller_id]
+        to_table: sellers
+        to_columns: [seller_id]
+        description: Join to seller details.
+
+  order_payments:
+    description: One or more payment records associated with each order.
+    columns:
+      order_id:
+        description: Order associated with the payment.
+      payment_sequential:
+        description: Sequence number for a payment within an order.
+      payment_type:
+        description: Recorded payment method.
+        allowed_values: [credit_card, boleto, voucher, debit_card, not_defined]
+      payment_installments:
+        description: Number of installments recorded for the payment.
+      payment_value:
+        description: Recorded payment amount in Brazilian reais (BRL).
+    relationships:
+      - from_columns: [order_id]
+        to_table: orders
+        to_columns: [order_id]
+        description: Join to the parent order.
+
+  order_reviews:
+    description: Review scores and optional comments; an order can have multiple reviews.
+    columns:
+      review_id:
+        description: Review identifier; not unique by itself in the source dataset.
+      order_id:
+        description: Order associated with this review.
+      review_score:
+        description: Customer score from 1 to 5; use this column for review metrics.
+        allowed_values: [1, 2, 3, 4, 5]
+      review_comment_title:
+        description: Optional review title; NULL in 88.3% of rows.
+      review_comment_message:
+        description: Optional review message; NULL in 58.7% of rows.
+      review_creation_date:
+        description: Review creation timestamp, stored as ISO-8601 text.
+      review_answer_timestamp:
+        description: Timestamp when a review response was recorded; NULL when unavailable.
+    relationships:
+      - from_columns: [order_id]
+        to_table: orders
+        to_columns: [order_id]
+        description: Join to the parent order; reviews use the composite key (review_id, order_id).
+
+conventions:
+  - name: Customer counts
+    description: Count distinct customers.customer_unique_id for people; customers.customer_id is scoped to an order.
+  - name: Order value
+    description: Sum order_items.price + order_items.freight_value per order, then aggregate orders. State this definition when answering.
+  - name: Merchandise and payments
+    description: SUM(order_items.price) is merchandise value; SUM(order_payments.payment_value) is recorded payment value. Do not equate them without stating the chosen metric.
+  - name: Multi-table aggregation
+    description: An order may have multiple items and multiple payments. Joining order_items and order_payments together multiplies rows; aggregate each child table by order_id before joining.
+  - name: Late delivery
+    description: Count orders with order_status = 'delivered', a non-NULL order_delivered_customer_date, and delivery timestamp later than order_estimated_delivery_date.
+  - name: Review metrics
+    description: Calculate averages from order_reviews.review_score per review row; the primary key is (review_id, order_id), and an order may have multiple reviews.
+  - name: Timestamps
+    description: Date and timestamp values are ISO-8601 text; the dataset covers order purchases from 2016-09-04 through 2018-10-17. Interpret relative dates against the data, not the current date.
+
+pitfalls:
+  - name: Orders without items
+    description: 775 orders have no order_items row. Use LEFT JOIN when retaining all orders.
+  - name: Missing delivery dates
+    description: 8 orders marked delivered have NULL delivery timestamps; exclude them from delivery-duration calculations.
+  - name: Missing product categories
+    description: 610 products have NULL product_category_name. Use LEFT JOIN for category reporting and account for NULL labels.
+  - name: Customer identity
+    description: There are 99,441 customer_id values but only 96,096 distinct customer_unique_id values.
+  - name: Sparse review comments
+    description: Review titles and messages are frequently NULL; use review_score for quantitative review metrics.
+  - name: Category translation gaps
+    description: pc_gamer and portateis_cozinha_e_preparadores_de_alimentos were absent from the source translation file; project translations are included in category_translation.
