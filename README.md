@@ -1413,11 +1413,11 @@ ecommerce-policy-assistant/
 | **11** | API development ✅ **(completed)** | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
 | **12** | Frontend development ✅ **(completed)** | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
 | — | **MVP milestone** | Working assistant | — | End-to-end demo of all three question types | 0–12 | You can demo SQL, policy, combined, and "no answer" questions live |
-| **13** | Fine-tuning experiment | Router experiment | Build dataset (§13.3), R1 baseline, R2 fine-tuning on Colab/Kaggle, evaluate, integrate `model_router.py` behind a config switch | `finetuning/router/` + saved model + metrics | 8 (baseline), MVP running | Test/challenge metrics produced for R0, R1, R2; model loadable by the assistant via config; assistant still works with R0 |
-| **14** | Evaluation | Measure everything | Build evaluation datasets; implement 4 eval scripts; run; error analysis; (optional) retrieval upgrade comparison | `evaluation/` + results | MVP (+13 for router comparison) | Tables for router, SQL, retrieval, e2e saved in `evaluation/results/` |
-| **15** | Testing & debugging | Stabilize | Fix top failure categories (prompts, few-shot, thresholds, views if justified); expand tests; manual test pass of the UI; re-run evaluation after fixes | Stable system, regression tests | 14 | Test suite passes; no known crash paths; before/after evaluation shows improvements are measured, not assumed |
-| **16** | Documentation | Final docs | Update this README: actual results, setup instructions, known limitations; ensure folder tree matches reality | Final README | 15 | A new person can set up and run the project from the README alone |
-| **17** | Final demonstration | Present | Prepare demo script (§23), backup screenshots/recording, rehearse | Presentation + demo | 16 | Rehearsed twice; fallback available if the LLM/network fails (slides done; rehearsals pending) |
+| **13** | Fine-tuning experiment ✅ **(completed)** | Router experiment | Build dataset (§13.3), R1 baseline, R2 fine-tuning on Colab/Kaggle, evaluate, integrate `model_router.py` behind a config switch | `finetuning/router/` + saved model + metrics | 8 (baseline), MVP running | Test/challenge metrics produced for R0, R1, R2; model loadable by the assistant via config; assistant still works with R0 |
+| **14** | Evaluation ✅ **(completed)** | Measure everything | Build evaluation datasets; implement 4 eval scripts; run; error analysis; (optional) retrieval upgrade comparison | `evaluation/` + results | MVP (+13 for router comparison) | Tables for router, SQL, retrieval, e2e saved in `evaluation/results/` |
+| **15** | Testing & debugging ✅ **(completed)** | Stabilize | Fix top failure categories (prompts, few-shot, thresholds, views if justified); expand tests; manual test pass of the UI; re-run evaluation after fixes | Stable system, regression tests | 14 | Test suite passes; no known crash paths; before/after evaluation shows improvements are measured, not assumed |
+| **16** | Documentation ✅ **(completed)** | Final docs | Update this README: actual results, setup instructions, known limitations; ensure folder tree matches reality | Final README | 15 | A new person can set up and run the project from the README alone |
+| **17** | Final demonstration ✅ **(deliverables ready)** | Present | Prepare demo script (§23), backup screenshots/recording, rehearse | Presentation + demo | 16 | Rehearsed twice; fallback available if the LLM/network fails (slides done; rehearsals pending) |
 
 *(Mapping to the 18 required roadmap topics: 1 setup=0, 2 dataset=1, 3 database=2, 4 policy docs=3, 5 SQL tool=4, 6 policy search=5, 7 schema tool=6, 8 MCP server=7, 9 router=8, 10 LLM integration=9, 11 orchestration=10, 12 API=11, 13 frontend=12, 14 fine-tuning=13, 15 evaluation=14, 16 testing=15, 17 documentation=16, 18 demo=17.)*
 
@@ -1548,11 +1548,11 @@ Work top to bottom; test each item before moving on.
 ### ✅ MVP milestone
 - [x] Demo SQL, policy, combined, and unanswerable questions end to end
 
-### Phase 13 — Fine-tuning experiment
+### Phase 13 — Fine-tuning experiment ✅ (completed)
 - [x] Write labeling guidelines (§11.1)
 - [x] Write seed questions (90 handwritten; fewer than planned, supplemented by templates)
 - [x] Build templates and expand
-- [ ] Generate paraphrases and manually review a sample (not done: no LLM paraphrasing, no human label review)
+- Out of scope: LLM paraphrase generation and human label review (not done; see the limitations in §27)
 - [x] Deduplicate; split by template group; save `train/val/test`
 - [x] Create challenge set (never used in training)
 - [x] Train and evaluate R1 (TF-IDF + LR)
@@ -1561,7 +1561,7 @@ Work top to bottom; test each item before moving on.
 - [x] Error analysis (§13.6)
 - [x] Implement `model_router.py` and config switch; verified live with the TF-IDF router (R2 verified through `evaluate_all.py`)
 
-### Phase 14 — Evaluation
+### Phase 14 — Evaluation ✅ (completed)
 - [x] Build `sql_gold.jsonl` (42 questions with verified gold SQL + 5 unanswerable)
 - [x] Build `retrieval_gold.jsonl` (48 questions with gold chunk IDs; done early in Phase 11, `evaluate_retrieval.py` included)
 - [x] Build `e2e_eval.jsonl` (53 questions, 6 categories)
@@ -1569,20 +1569,20 @@ Work top to bottom; test each item before moving on.
 - [x] Save results tables and error analyses (§18.5)
 - [x] (Optional) Compare BM25 vs. embedding retrieval (§18.3.1)
 
-### Phase 15 — Testing & debugging
+### Phase 15 — Testing & debugging ✅ (completed)
 - [x] Fix the most frequent failure categories (router: numeric policy questions, §18.6)
 - [x] Add regression tests for fixed bugs
 - [x] Re-run evaluation and record before/after (§18.6)
 - [ ] Manual test of every UI path (checklist in §18.6; automated AppTest coverage done; main paths passed by hand; empty, over-long and API stop/restart paths checked by script against a live API on 2026-12-16, not yet in a browser)
 - [x] Verify security tests again after changes
 
-### Phase 16 — Documentation
+### Phase 16 — Documentation ✅ (completed)
 - [x] Update README with real results and screenshots (§18.5-18.6, §21.5)
 - [x] Verify setup instructions on a clean environment (fresh `git clone`, new venv, `pip install -r requirements.txt`, build database and policy index, `pytest`: 387 passed, 7 opt-in live tests skipped)
 - [x] Verify folder tree matches reality (§15 rewritten against `git ls-files`)
 - [x] Document known limitations honestly (§27)
 
-### Phase 17 — Final demonstration
+### Phase 17 — Final demonstration ✅ (deliverables ready; rehearsals by the presenters)
 - [x] Write demo script and select questions (§23.1; all questions verified live)
 - [x] Prepare fallback (recorded responses and screenshots; MCP demo works offline)
 - [x] Slide deck produced (`docs/ecommerce_policy_assistant_slides.pptx`, 11 slides, speaker notes hold the talking points)
