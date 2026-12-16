@@ -23,7 +23,7 @@ copy .env.example .env        # then put LLM_PROVIDER / LLM_MODEL / LLM_API_KEY 
 1. Download the Olist CSV files into `data/raw/` (see §5) and run `python data_prep/build_database.py` and `python data_prep/build_policy_index.py` (the second also downloads the small embedding model once).
 2. Run the tests: `python -m pytest -q` (no API key needed; the LLM is faked).
 3. Start the backend: `python run_api.py` (port 8000), then the UI in a second terminal: `streamlit run frontend/streamlit_app.py`.
-4. LLM providers: `gemini` (free tier, 15 requests/minute), `anthropic` (needs credit), `fake` (tests). Optional live check: `set RUN_LIVE_LLM=1` before `pytest tests/test_live_llm.py`.
+4. LLM providers: `gemini` (free tier, 15 requests/minute), `fake` (tests). Optional live check: `set RUN_LIVE_LLM=1` before `pytest tests/test_live_llm.py`.
 
 ---
 
@@ -1504,7 +1504,7 @@ Work top to bottom; test each item before moving on.
 - [x] Record misclassification examples
 
 ### Phase 9 — LangChain + LLM integration ✅ (completed)
-- [x] Choose LLM provider (local or hosted) and verify access — **Google Gemini (free tier) verified live: plain reply, SQL generation, UNSUPPORTED handling, bad-key mapping. Anthropic is also supported but untested live (no credit)**
+- [x] Choose LLM provider (local or hosted) and verify access — **Google Gemini (free tier) verified live: plain reply, SQL generation, UNSUPPORTED handling, bad-key mapping.**
 - [x] Implement LangChain provider/model factory through `LLMClient` (`langchain/model_factory.py`, `llm/client.py`)
 - [x] Implement bounded retries, timeout, and provider error mapping
 - [x] Write LangChain prompt templates (SQL, repair, split, answer)
@@ -1584,7 +1584,7 @@ Work top to bottom; test each item before moving on.
 
 ### Phase 17 — Final demonstration
 - [x] Write demo script and select questions (§23.1; all questions verified live)
-- [x] Prepare fallback (recorded responses and screenshots; MCP demo works offline; local model option untested, §23.1)
+- [x] Prepare fallback (recorded responses and screenshots; MCP demo works offline)
 - [x] Slide deck produced (`docs/ecommerce_policy_assistant_slides.pptx`, 11 slides, speaker notes hold the talking points)
 - [ ] Rehearse twice, with timing (presenter; log in §23.1)
 - [x] Package deliverables (§22): checklist verified in §23.1; zip command provided; only the optional screen recording is the presenter's
@@ -2160,7 +2160,7 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 **Backup plan (in order):**
 1. *Gemini slow or briefly overloaded (503) or rate limited (429):* the UI shows a clear message; wait a minute and ask again. Answers asked in the last 5 minutes are served instantly from the cache without an LLM call.
 2. *Gemini down or no internet for the LLM:* switch to the recorded material: `docs/demo_recorded_responses.json` (verbatim API responses with SQL, sources and traces) and `docs/screenshots/`; the MCP demo (`python demo_mcp.py`) and policy search work **without internet and without an LLM** because the embedding model is cached locally and the database is a local file.
-3. *Local model:* an optional `ollama` provider exists (§18.7) but has never been tested with a real local model; do not rely on it during the demo unless you have tried it on the demo machine.
+3. *No local model fallback:* the project does not include a tested local-model fallback (decided out of scope). If Gemini is down, use the recorded responses and screenshots (step 2 above).
 4. *Environment problems:* the database and policy index are prebuilt in `data/processed/` on the demo machine; the fresh-clone procedure is in the Quick start and was verified.
 5. *Last resort:* the six screenshots in §21.5 and the recorded JSON are enough to walk through every step.
 
@@ -2254,7 +2254,7 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 - The assistant is **read-only** and has no notion of a logged-in customer: "my order" questions cannot be answered from data, only from general policy.
 
 **LLM dependence**
-- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). The Anthropic provider is implemented and unit-tested but was **never run live** (no credit). An optional local `ollama` provider exists (§18.7) but was never run against a real local model, so there is no tested fallback if Gemini is unavailable.
+- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). There is no tested fallback LLM (a local model is out of scope), so if Gemini is unavailable the recorded responses and screenshots (§23.1) are the backup.
 - Gemini ignores `temperature`, so output is not deterministic: the same question is phrased differently each time (8 repeats of one combined question were all correct, §18.7, but an earlier run once answered "cannot be answered"). A small answer cache (5 minutes, 64 questions) makes repeated questions consistent.
 - Question text, the database schema and limited SQL result rows are sent to the hosted LLM (see §19); nothing else. Do not use it with confidential data.
 
