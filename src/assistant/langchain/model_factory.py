@@ -9,8 +9,7 @@ from langchain_core.language_models import BaseChatModel
 from assistant.config import load_config
 from assistant.llm.client import LLMClient, LLMConfigError
 
-SUPPORTED_PROVIDERS = ("anthropic", "gemini", "ollama", "fake")
-DEFAULT_OLLAMA_URL = "http://localhost:11434"
+SUPPORTED_PROVIDERS = ("gemini", "fake")
 
 DEFAULT_TIMEOUT_S = 30
 DEFAULT_MAX_TOKENS = 1024
@@ -51,20 +50,6 @@ def create_chat_model(llm_config: dict[str, Any]) -> BaseChatModel:
     api_key = str(llm_config.get("api_key") or "").strip()
     if not model:
         raise LLMConfigError("No LLM model configured. Set LLM_MODEL or llm.model.")
-    if provider == "ollama":  # local model: no API key, optional dependency
-        try:
-            from langchain_ollama import ChatOllama
-        except ImportError as error:
-            raise LLMConfigError("Provider 'ollama' needs the optional package: pip install langchain-ollama") from error
-        ollama_kwargs: dict[str, Any] = {
-            "model": model,
-            "base_url": str(llm_config.get("base_url") or DEFAULT_OLLAMA_URL),
-            "num_predict": int(_number(llm_config, "max_tokens", DEFAULT_MAX_TOKENS, 1)),
-            "client_kwargs": {"timeout": _number(llm_config, "timeout", 120, 1)},  # local CPUs are slow
-        }
-        if llm_config.get("temperature") not in (None, ""):
-            ollama_kwargs["temperature"] = llm_config["temperature"]
-        return ChatOllama(**ollama_kwargs)
     if not api_key:
         raise LLMConfigError("No LLM API key configured. Set LLM_API_KEY in .env.")
 
@@ -73,31 +58,18 @@ def create_chat_model(llm_config: dict[str, Any]) -> BaseChatModel:
     temperature = llm_config.get("temperature")
     has_temperature = temperature not in (None, "")
 
-    if provider == "gemini":
-        from langchain_google_genai import ChatGoogleGenerativeAI
+    from langchain_google_genai import ChatGoogleGenerativeAI
 
-        gemini_kwargs: dict[str, Any] = {
-            "model": model,
-            "google_api_key": api_key,
-            "timeout": timeout,
-            "max_output_tokens": max_tokens,
-            "max_retries": 0,  # retries are handled once, by LLMClient
-        }
-        if has_temperature:
-            gemini_kwargs["temperature"] = temperature
-        return ChatGoogleGenerativeAI(**gemini_kwargs)
-
-    from langchain_anthropic import ChatAnthropic
-
-    kwargs: dict[str, Any] = {
+    gemini_kwargs: dict[str, Any] = {
         "model": model,
-        "api_key": api_key,
+        "google_api_key": api_key,
         "timeout": timeout,
-        "max_tokens": max_tokens,
+        "max_output_tokens": max_tokens,
         "max_retries": 0,  # retries are handled once, by LLMClient
     }
-    # claude-sonnet-5-5 rejects non-default temperature values, so it is not passed here.
-    return ChatAnthropic(**kwargs)
+    if has_temperature:
+        gemini_kwargs["temperature"] = temperature
+    return ChatGoogleGenerativeAI(**gemini_kwargs)
 
 
 def create_llm_client(config: dict[str, Any] | None = None) -> LLMClient:

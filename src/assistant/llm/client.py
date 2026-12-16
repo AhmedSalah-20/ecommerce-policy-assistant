@@ -88,7 +88,7 @@ def map_provider_error(error: Exception) -> LLMError:
         return LLMRateLimitError(f"LLM rate limit reached: {message}", _retry_after(message))
     if "credit balance" in lowered:
         return LLMBillingError(f"LLM account has no credit: {message}")
-    if "api key not valid" in lowered or "api_key_invalid" in lowered or "invalid x-api-key" in lowered:
+    if "api key not valid" in lowered or "api_key_invalid" in lowered:
         return LLMAuthError(f"LLM credentials were rejected: {message}")
     if isinstance(error, TimeoutError) or "timeout" in name:
         return LLMTimeoutError(f"LLM request timed out: {message}")

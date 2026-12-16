@@ -21,13 +21,12 @@ policy:
   embedding_model: BAAI/bge-small-en-v1.5
 
 llm:
-  provider: anthropic   # anthropic | gemini | ollama (local, optional) | fake (override with LLM_PROVIDER)
-  # base_url: http://localhost:11434   # ollama only (LLM_BASE_URL); no API key needed
-  model: claude-sonnet-5-5   # override with LLM_MODEL
+  provider: gemini   # gemini | fake (tests); override with LLM_PROVIDER
+  model: gemini-2.5-flash   # override with LLM_MODEL
   api_key: ""                # set LLM_API_KEY in .env, never here
   timeout: 30
   max_tokens: 1024
-  # temperature: not set - gemini-2.5-flash ignores it and claude-sonnet-5-5 rejects non-default values
+  # temperature: not set - gemini-2.5-flash ignores it
   max_retries: 2
   backoff_seconds: 1.0
   max_retry_wait_seconds: 40   # longest wait honoured when the provider says 'retry in N s' (free tiers)

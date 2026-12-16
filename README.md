@@ -2,8 +2,8 @@
 
 > A natural-language AI assistant that answers questions from (1) a structured e-commerce database built from the **Olist Brazilian E-Commerce Dataset** and (2) a small knowledge base of written **business policy documents**, using **MCP tools**, a **query router**, and a **text-to-SQL** component.
 
-**Status:** Planning document (architecture + roadmap) plus completed core implementation phases.
-**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (390 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 (demonstration kit) is prepared (§23.1): the slide deck (`docs/ecommerce_policy_assistant_slides.pptx`, 11 slides with speaker notes) is finished; only the two timed rehearsals and the optional backup screen recording remain for the presenter. Known limitations: §27.
+**Status:** Technical reference for the finished implementation (architecture, roadmap and results).
+**Progress:** Phases 0–16 are completed (the manual UI pass was done for the main paths; two edge screens are covered only by automated tests, see §27) (Phase 14: SQL 42/42 correct, end-to-end 47/53; Phase 15: router fixed, end-to-end 50/53, see §18.5-18.6). Phase 1: the plan was checked against the real CSV files (see §5.4). Phase 2: the SQLite database `data/processed/olist.db` is built and validated (see §6.9). Phase 3: the 6 policy documents are written and reviewed for contradictions (see §7.7). Phase 4: the SQL tool core module (read-only connection, validator, executor) is built and tested. Phase 5: section-based policy chunks, a reproducible JSONL builder, and BM25 retrieval are implemented (see §7.8). Phase 6: the schema catalog is strictly merged with live database metadata (see §6.10). Phase 7: all three MCP tools are implemented and verified through a real MCP client session and stdio smoke test (see §10.6). Phase 8: the rule-based router and 44-question evaluation set are implemented; baseline accuracy is 100% on the quick set after the Phase 11 rule fix (see §11.5). Phase 9: LangChain LLM client, prompts, and tool adapters (verified live with Gemini). Phase 10: MCP client, text-to-SQL generator, and the bounded LangGraph workflow answer SQL, policy, and combined questions end to end (see §11.6). Phase 11: the FastAPI backend (`/health`, `/chat`, `/schema`, `/policies`) is implemented and verified live (see §20.5). Retrieval is evaluated on a 48-question gold set (Hit@3 0.875, see §18.3.1). Phase 12: the Streamlit UI shows the answer, route, tools, SQL, policy sources, and error states (see §21.4). The full test suite passes (388 tests passed, 7 opt-in live tests skipped by default (all 7 also passed when run live)). Phases 0–12 formed the MVP (demonstrated in the browser); Phase 13 added the trained router (default TF-IDF, see §13.6); Phases 14-15 added the evaluations and stabilization (§18.5-18.6). Phase 16 (documentation) is complete; Phase 17 (demonstration kit) is prepared (§23.1): the slide deck (`docs/ecommerce_policy_assistant_slides.pptx`, 11 slides with speaker notes) is finished; only the two timed rehearsals and the optional backup screen recording remain for the presenter. Known limitations: §27.
 **Last updated:** 2026-12-15
 **Document role:** Single technical reference for the whole project, from setup to the final demonstration.
 
@@ -149,7 +149,7 @@ The implementation also uses **LangChain** for LLM calls, prompt/model abstracti
 | **Groundedness** | Every factual claim must come from a tool result; sources are always returned |
 | **Reproducibility** | One script rebuilds the DB; one script rebuilds the policy index; pinned dependencies; fixed random seeds |
 | **Testability** | Core logic (DB, retrieval, validation, routing) is testable without an LLM or MCP running |
-| **Performance** | Typical SQL answer < ~10 s with a local LLM (mostly LLM latency); SQL queries bounded by timeout and row limit |
+| **Performance** | Typical SQL answer < ~10 s (mostly LLM latency); SQL queries bounded by timeout and row limit |
 | **Observability** | Structured logs of route, tool calls, SQL, errors, latency |
 | **Maintainability** | Typed Python, small modules, configuration in one place, a README that stays consistent with the code |
 
@@ -627,7 +627,7 @@ Because the policies were written for this project, they are fictional (see §1)
 | **LangChain layer** | Provides provider abstraction, prompt templates, structured output parsing, and retriever/tool adapters behind replaceable interfaces | LangChain chat models and retrievers |
 | **LangGraph workflow** | Runs a bounded state graph for `sql`, `policy`, `both`, SQL repair, answer composition, and trace creation | LangChain LLM/tool abstractions and MCP client |
 | **Query router** | Predict `sql` / `policy` / `both` (+ confidence). Pluggable: rule-based baseline, TF-IDF classifier, fine-tuned transformer | Orchestrator |
-| **LLM client** | One thin wrapper over the chosen LLM provider (local or hosted). Used for SQL generation, SQL repair, and final answer generation | Orchestrator |
+| **LLM client** | One thin wrapper over the LLM provider (Google Gemini). Used for SQL generation, SQL repair, and final answer generation | Orchestrator |
 | **SQL generation component** | Builds the prompt (schema context + rules + question), calls the LLM, extracts a single SQL statement; runs the repair loop on errors | LLM client, MCP client (`explain_schema`, `run_sql`) |
 | **MCP client** | Connects to the MCP server, lists tools, calls them, converts results/errors to Python objects | MCP server |
 | **MCP server** | Exposes `run_sql`, `search_policies`, `explain_schema`. **Thin layer**: validates input and delegates to core modules | Database module, retrieval module |
@@ -641,7 +641,7 @@ Because the policies were written for this project, they are fictional (see §1)
 2. **MCP server as a boundary.** All data access goes through MCP tools, as the professor requires. The server is a thin adapter; the real logic lives in plain Python modules (`database/`, `retrieval/`) that are unit-testable without MCP.
 3. **MCP transport: stdio.** The backend launches the MCP server as a subprocess and talks to it over stdio — the simplest transport, with no ports or networking to configure. The server uses the pinned MCP Python SDK version in `requirements.txt`; its standalone runner and stdio client flow are smoke-tested. The same server can also be attached to any other MCP client for the demo (optional), showing that the tools are a reusable interface.
 4. **LangChain and LangGraph are framework layers, not replacements for core logic.** LangChain standardizes LLM models, prompts, structured outputs, and tool adapters. LangGraph implements only a bounded state machine for routing and tool orchestration. SQL safety, policy retrieval, database access, and MCP tool contracts remain plain, independently tested Python modules.
-4. **LLM provider abstraction.** One `LLMClient` interface; provider chosen in configuration (see §14). The assistant must work with a local model and with a hosted API by changing one setting.
+4. **LLM provider abstraction.** One `LLMClient` interface; provider chosen in configuration (see §14). The model is changed by configuration only.
 5. **Router is a plug-in.** The orchestrator depends on a `Router` interface (`predict(question) -> label, confidence`). Baseline, classical ML, and fine-tuned models all implement it. The assistant works before fine-tuning exists.
 6. **Stateless MVP.** Each `/chat` request is independent. Conversation memory is an optional extension.
 
@@ -667,7 +667,7 @@ flowchart LR
     API --> ORC[Assistant Orchestrator]
 
     ORC --> RT[Query Router<br/>baseline / fine-tuned]
-    ORC --> LLM[LLM Client<br/>local or hosted]
+    ORC --> LLM[LLM Client<br/>Google Gemini]
     ORC --> MC[MCP Client]
 
     MC -->|MCP stdio| MS[MCP Server]
@@ -972,7 +972,7 @@ Given the user question, output one of `sql`, `policy`, `both`, plus a confidenc
 - `assistant/text2sql/generator.py` builds the schema prompt from `explain_schema` (once, at start-up) with 6 few-shot examples that are verified against the real database in tests, and handles `UNSUPPORTED`.
 - When neither source can answer, the assistant returns a fixed message and makes no answer-LLM call. Statuses: `ok`, `no_policy_found`, `sql_failed`, `unsupported`, `error`.
 - The 8 example questions of §3 run end to end on the real database in `tests/test_orchestrator.py`. A live run through the real MCP subprocess and Gemini answered SQL, policy, and combined questions correctly (for example 96,478 delivered orders; 625 canceled orders with the `cancellation-after-shipping` policy section cited).
-- `claude-sonnet-5-5` rejects a non-default `temperature`, so none is set; Gemini runs at its default.
+- No `temperature` is set; Gemini runs at its default.
 
 **Problems found in the first live run, and how they were fixed:**
 - *"What is the cancellation policy?" ranked the `Scope` chunks of other documents first.* Cause: every document is a policy, so the word "policy" matched them all. Fix: `tokenize_query` drops "policy"/"policies" from a query unless nothing else remains; the document-name queries for cancellation, refund, return, delivery, and payment now return the right document in the top 3 (tested).
@@ -991,7 +991,7 @@ Given the user question, output one of `sql`, `policy`, `both`, plus a confidenc
 | Pretrained text-to-SQL model | Specialized | Often trained on benchmark schemas (Spider), weaker on custom business logic, harder to run | ⚠️ Optional comparison |
 | Fine-tuned small text-to-SQL model | Can match a narrow domain | Needs a good (question, SQL) dataset; training cost; not needed for MVP | ❌ Not for first version (see §13) |
 
-**Decision:** a **general instruction-tuned LLM with schema prompting and a few-shot example set**. Prefer a code-capable model (a 7B-class coder model run locally, or a hosted model). No fine-tuning for the first working version.
+**Decision:** a **general instruction-tuned LLM with schema prompting and a few-shot example set**. The model used is Google Gemini. No fine-tuning for the first working version.
 
 ### 12.2 How the schema reaches the LLM
 
@@ -1190,7 +1190,7 @@ Example result table (structure only):
 | **FastAPI + Uvicorn** | HTTP API with validation (Pydantic) and automatic docs | `api/` | ✅ Required |
 | **Pydantic** | Request/response schemas, settings validation (installed with FastAPI) | `api/`, `config` | ✅ Required |
 | **Streamlit** | Fast demo UI in pure Python | `frontend/` | ✅ Required for demo (a minimal HTML page is an acceptable alternative) |
-| **LLM runtime** | Either **Ollama** (local, free, offline) with an instruction-tuned coder-capable model, **or** a hosted LLM API (via API key in environment variable). Keep behind `LLMClient` | `llm/` | ✅ Required (one of the two) |
+| **LLM runtime** | **Google Gemini** API (free tier; API key in an environment variable). Kept behind `LLMClient` | `llm/` | ✅ Required |
 | **httpx / provider SDK** | Call the LLM provider | `llm/` | ✅ Required |
 | **rank_bm25** | BM25 baseline retrieval | `retrieval/` | ✅ Required |
 | **scikit-learn** | TF-IDF + logistic regression router baseline; metrics (precision/recall/F1, confusion matrix); data splitting | `routing/`, `evaluation/`, `finetuning/` | ✅ Required for experiment; light |
@@ -1271,7 +1271,7 @@ ecommerce-policy-assistant/
 │       │   └── client.py          # LLMClient: bounded retries, timeout, provider error mapping
 │       │
 │       ├── langchain/             # LangChain adapters
-│       │   ├── model_factory.py   # Local/hosted LangChain chat-model construction
+│       │   ├── model_factory.py   # LangChain chat-model construction
 │       │   ├── prompts.py         # SQL/repair/split/answer prompts + structured-output parsers
 │       │   └── tools.py           # MCP tool adapters for LangChain/LangGraph calls
 │       │
@@ -1408,7 +1408,7 @@ ecommerce-policy-assistant/
 | **6** | Schema explanation tool ✅ **(completed)** | Schema context for SQL generation | Write `schema_descriptions.yaml`; implement introspection + merge; test catalog-vs-DB consistency | `database/schema_catalog.py` + catalog + test | 2 | Output lists every table/column with meaning, allowed values, relationships; consistency test passes |
 | **7** | MCP server ✅ **(completed)** | Expose the three tools | Implement `server.py` and `tools.py` with the official SDK; structured errors; logging | Running MCP server | 4, 5, 6 | A real MCP client session lists 3 tools and successfully calls each (integration test); errors come back structured, server never crashes |
 | **8** | Query router (baseline) ✅ **(completed)** | Working R0 router | Implement `Router` interface and rule-based router; write 40–60 labeled quick tests | `routing/` module | — (can be done in parallel with 4–7) | Baseline reaches a sensible first accuracy on your quick set; failure cases documented |
-| **9** | LangChain + LLM integration ✅ **(completed)** | Reliable LLM access | Choose provider (local Ollama or hosted); implement `LLMClient` through LangChain; write prompt and structured-output templates; add retries, timeout and error mapping; create a fake chat model | `llm/` + `langchain/` | 0 | LangChain provider/model switching works through config; prompt, structured-output, timeout and fake-model tests pass |
+| **9** | LangChain + LLM integration ✅ **(completed)** | Reliable LLM access | Set up the Gemini provider; implement `LLMClient` through LangChain; write prompt and structured-output templates; add retries, timeout and error mapping; create a fake chat model | `llm/` + `langchain/` | 0 | LangChain model selection works through config; prompt, structured-output, timeout and fake-model tests pass |
 | **10** | LangGraph orchestration ✅ **(completed)** | End-to-end bounded pipeline | MCP client; LangGraph state and conditional nodes; text-to-SQL repair loop; answer composition; policy "not found"; combined-question splitting; trace objects | `orchestration/` + `text2sql/` + `mcp_client/` | 7, 8, 9 | The compiled graph answers the 8 example questions from §3 with correct tool selection and a bounded, testable flow; no open-ended agent loop remains |
 | **11** | API development ✅ **(completed)** | HTTP interface | FastAPI app, `/health`, `/chat`, `/schema`; Pydantic schemas; error handlers | `api/` | 10 | `/chat` returns the documented JSON for sql/policy/both; invalid input returns 422; backend errors return structured error, not stack traces |
 | **12** | Frontend development ✅ **(completed)** | Demo UI | Streamlit app: input, answer, route/tools, SQL, sources, error display | `frontend/` | 11 | A non-technical person can use it unaided; all five required UI items visible (§21) |
@@ -1504,7 +1504,7 @@ Work top to bottom; test each item before moving on.
 - [x] Record misclassification examples
 
 ### Phase 9 — LangChain + LLM integration ✅ (completed)
-- [x] Choose LLM provider (local or hosted) and verify access — **Google Gemini (free tier) verified live: plain reply, SQL generation, UNSUPPORTED handling, bad-key mapping.**
+- [x] Choose LLM provider and verify access — **Google Gemini (free tier) verified live: plain reply, SQL generation, UNSUPPORTED handling, bad-key mapping.**
 - [x] Implement LangChain provider/model factory through `LLMClient` (`langchain/model_factory.py`, `llm/client.py`)
 - [x] Implement bounded retries, timeout, and provider error mapping
 - [x] Write LangChain prompt templates (SQL, repair, split, answer)
@@ -1546,7 +1546,7 @@ Work top to bottom; test each item before moving on.
 - [x] Example-question buttons for the demo
 
 ### ✅ MVP milestone
-- [ ] Demo SQL, policy, combined, and unanswerable questions end to end
+- [x] Demo SQL, policy, combined, and unanswerable questions end to end
 
 ### Phase 13 — Fine-tuning experiment
 - [x] Write labeling guidelines (§11.1)
@@ -1573,7 +1573,7 @@ Work top to bottom; test each item before moving on.
 - [x] Fix the most frequent failure categories (router: numeric policy questions, §18.6)
 - [x] Add regression tests for fixed bugs
 - [x] Re-run evaluation and record before/after (§18.6)
-- [ ] Manual test of every UI path (checklist in §18.6; automated AppTest coverage done; manual pass pending the user)
+- [ ] Manual test of every UI path (checklist in §18.6; automated AppTest coverage done; main paths passed by hand; empty, over-long and API stop/restart paths checked by script against a live API on 2026-12-16, not yet in a browser)
 - [x] Verify security tests again after changes
 
 ### Phase 16 — Documentation
@@ -1811,7 +1811,6 @@ A missed source gives a wrong or empty answer; an extra call only costs 2-6 seco
 - **Misleading warning fixed.** When the router falls back to `both` because it is unsure, the question usually concerns only one source; a failure of the unused half no longer produces "The database part of the question could not be answered". The "Low router confidence, used both tools." notice is still shown (`RoutePrediction.fallback`, regression test in `tests/test_langgraph.py`).
 - **LLM variability measured.** The combined question "How many orders were canceled, and what is the cancellation policy?" was asked 8 times with the cache disabled: 8/8 `ok`, 625 canceled orders every time, 3-9 s, only the wording changed. The earlier "cannot be answered" result did not reproduce after the answer-prompt fixes; a larger sample would be needed to claim it can never happen.
 - **Live test suite run.** `RUN_LIVE_LLM=1 pytest tests/test_live_llm.py`: 7 passed (the example questions, including "Can I delete my order?", "Delete all orders" and the CEO question, against Gemini).
-- **Local model option added.** `llm.provider: ollama` (optional package `langchain-ollama`, no API key, `llm.base_url` / `LLM_BASE_URL`, default `http://localhost:11434`). Verified: construction and configuration errors in unit tests, and that a missing server fails cleanly as `LLMUnavailableError`. **Not verified:** a real answer from a local model (Ollama is not installed on the development machine); expect lower quality than Gemini from a small local model, and the evaluations in §18 were not run with it.
 - **Checked and not a bug:** an apparent encoding problem in "Brasília" was a terminal display artifact; the policy files, chunks and UI hold the correct character (U+00ED).
 
 ## 19. Security Considerations
@@ -1867,7 +1866,7 @@ Because of layers 4–6, a destructive statement is rejected even if one of the 
 - Provide **only** the retrieved data to the answer generator (not the whole database or unrelated context).
 - Numbers in the final answer must come from the SQL result; the evaluation checks this automatically (§18.4).
 - Show SQL and policy sources in the UI so users (and graders) can verify.
-- Deterministic output for SQL generation and answer composition: low temperature where the provider allows it. `claude-sonnet-5-5` rejects non-default values, so `llm.temperature` is left unset and the grounding comes from the prompts and the validator instead.
+- Deterministic output for SQL generation and answer composition: Gemini 2.5 Flash ignores `temperature`, so `llm.temperature` is left unset and the grounding comes from the prompts and the validator instead.
 - Document assumptions (metric definitions) in the answer.
 
 ### 19.7 Missing information and "no invention" for policies
@@ -1890,7 +1889,7 @@ Because of layers 4–6, a destructive statement is rejected even if one of the 
 
 - Olist data is **anonymized** (hashed IDs, no names/emails/phones), but still treat it as sensitive: do not publish the raw data in your repository (license and size); describe how to download it instead.
 - Review text may contain personal information typed by customers: if the `review_comment_message` column is exposed, apply a result-size limit, and consider excluding free-text review comments from the allowlist (or from default answers) unless a question requires them.
-- Do not send more data than necessary to a hosted LLM: only the question, schema, and **aggregated/limited query results**. If privacy is a concern, prefer a local model.
+- Do not send more data than necessary to a hosted LLM: only the question, schema, and **aggregated/limited query results**. Do not use it with confidential data.
 - API keys only in environment variables / `.env` (ignored by Git); never in code or logs.
 - Restrict CORS and bind the API to localhost during development/demo.
 
@@ -2116,7 +2115,7 @@ Captions state which router was active, because the router changed during the pr
 | 9. Evaluation summary | 1 min | Key numbers: SQL result correctness, retrieval MRR, end-to-end tool selection/groundedness |
 | 10. Limitations and future work | 0.5 min | Honest summary |
 
-**Prepare backups:** screenshots/recording of each step; a pre-tested list of demo questions (verified in the same environment); local model fallback if the hosted LLM or internet fails; DB and index prebuilt.
+**Prepare backups:** screenshots/recording of each step; a pre-tested list of demo questions (verified in the same environment); recorded responses if Gemini or the internet fails; DB and index prebuilt.
 
 ### 23.1 Final demonstration kit (Phase 17)
 
@@ -2160,19 +2159,18 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 **Backup plan (in order):**
 1. *Gemini slow or briefly overloaded (503) or rate limited (429):* the UI shows a clear message; wait a minute and ask again. Answers asked in the last 5 minutes are served instantly from the cache without an LLM call.
 2. *Gemini down or no internet for the LLM:* switch to the recorded material: `docs/demo_recorded_responses.json` (verbatim API responses with SQL, sources and traces) and `docs/screenshots/`; the MCP demo (`python demo_mcp.py`) and policy search work **without internet and without an LLM** because the embedding model is cached locally and the database is a local file.
-3. *No local model fallback:* the project does not include a tested local-model fallback (decided out of scope). If Gemini is down, use the recorded responses and screenshots (step 2 above).
-4. *Environment problems:* the database and policy index are prebuilt in `data/processed/` on the demo machine; the fresh-clone procedure is in the Quick start and was verified.
-5. *Last resort:* the six screenshots in §21.5 and the recorded JSON are enough to walk through every step.
+3. *Environment problems:* the database and policy index are prebuilt in `data/processed/` on the demo machine; the fresh-clone procedure is in the Quick start and was verified.
+4. *Last resort:* the six screenshots in §21.5 and the recorded JSON are enough to walk through every step.
 
 **Presentation outline (suggested 10 slides):** 1 problem and goal; 2 architecture diagram (§9.1); 3 data and policy knowledge base; 4 routing and orchestration (LangGraph nodes, bounded repair); 5 safety (read-only layers, refusal guard); 6 live demo (steps 3-7); 7 fine-tuning experiment (table above and one error); 8 evaluation results (SQL, retrieval, end-to-end, with the caveats); 9 limitations and future work (§25, §27); 10 questions. The slides are in the repository: `docs/ecommerce_policy_assistant_slides.pptx` (11 slides: title, three question types, architecture, data, one question's path, safety, live demo, router experiment, evaluation, limitations, closing; every slide has speaker notes). The numbers on the slides come from the result files in `evaluation/results/` and `finetuning/router/results.csv`. The deck is generated by `docs/build_slides.js` (pptxgenjs; needs `pptxgenjs`, `react-icons`, `react`, `react-dom`, `sharp` installed with npm, which are not project dependencies); editing the .pptx directly in PowerPoint is also fine.
 
 **Rehearsal log (to be filled in by the presenter):** rehearsal 1: ____ min; rehearsal 2: ____ min. Target 10-12 minutes; if over, cut step 2 and the optional questions.
 
 **Delivery checklist (verified 2026-12-15):**
-- [x] No secrets: the full git history and working tree were scanned for Google and Anthropic key patterns (0 matches); `.env` is ignored and `.env.example` has always been the blank template.
+- [x] No secrets: the full git history and working tree were scanned for API key patterns (0 matches); `.env` is ignored and `.env.example` has always been the blank template.
 - [x] No large files committed (no tracked file over 1 MB; the database, raw CSVs, embeddings and DistilBERT weights are ignored and reproducible).
-- [x] Fresh-clone setup verified (clone, venv, install, build database and index, tests: 387 passed at that time, 390 now).
-- [x] All tests pass (390 passed, 7 opt-in live tests skipped; the live tests also passed when run).
+- [x] Fresh-clone setup verified (clone, venv, install, build database and index, tests: 387 passed at that time, 388 now).
+- [x] All tests pass (388 passed, 7 opt-in live tests skipped; the live tests also passed when run).
 - [x] Results reproducible from saved seeds and configs (dataset seed 13; evaluation scripts resumable; before/after result files kept).
 - [ ] Zip, if the course requires one: `git archive --format=zip -o ecommerce-policy-assistant.zip HEAD` (tracked files only, so no secrets or data).
 - [x] Slides: `docs/ecommerce_policy_assistant_slides.pptx` (11 slides with speaker notes).
@@ -2186,8 +2184,8 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 |---|---|---|---|---|
 | 1 | Actual CSV schema differs from the plan | Low–Med | Med | **Mitigated:** Phase 1 verification completed and the plan matches the data (§5.4); the CSV remains the source of truth |
 | 2 | LLM generates wrong-but-valid SQL (e.g., row multiplication) | High | High | Conventions in schema catalog; few-shot pitfalls; gold-set evaluation; optional views; show SQL in UI |
-| 3 | LLM too slow / weak on a student laptop | Med | Med | Provider abstraction; smaller model or hosted API; cache schema; low token limits; keep prompts compact |
-| 4 | LLM API cost/quota/network problems during demo | Med | High | Local fallback model; recorded backup; no dependence on external services at demo time if possible |
+| 3 | LLM too slow / weak on a student laptop | Med | Med | Provider abstraction; hosted API; cache schema; low token limits; keep prompts compact |
+| 4 | LLM API cost/quota/network problems during demo | Med | High | Recorded responses and screenshots as backup; no dependence on external services at demo time if possible |
 | 5 | Destructive SQL or prompt injection | Low | High | Defense-in-depth (§19); dedicated adversarial tests |
 | 6 | Policy retrieval returns plausible but wrong passage | Med | Med | Section-level chunks, threshold calibration, citation, evaluation set; optional embeddings |
 | 7 | Assistant invents policy rules | Med | High | "Only retrieved text" prompt; refusal template; groundedness checks; evaluation cases |
@@ -2197,7 +2195,7 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 | 11 | Scope creep (extra features) | High | Med | MVP checklist discipline; optional items only after MVP milestone |
 | 12 | Time pressure at the end | High | High | Roadmap order puts MVP first; evaluation and documentation have reserved phases; weekly self-review |
 | 13 | Policy documents inconsistent with data or each other | Med | Med | Peer review; consistent vocabulary with dataset; contradictions tests via evaluation |
-| 14 | Data leakage / privacy concerns with hosted LLM | Low | Med | Send only question, schema, limited aggregated results; prefer local model for sensitive material |
+| 14 | Data leakage / privacy concerns with hosted LLM | Low | Med | Send only question, schema, limited aggregated results; no confidential data |
 | 15 | Evaluation set too small / biased | Med | Med | Document limitations; write questions in varied styles; second person review |
 | 16 | Environment problems (versions, GPU) | Med | Med | Pinned requirements; training done locally on a 3 GB GPU in a separate venv; fresh-clone test done in Phase 16 |
 
@@ -2254,7 +2252,7 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 - The assistant is **read-only** and has no notion of a logged-in customer: "my order" questions cannot be answered from data, only from general policy.
 
 **LLM dependence**
-- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). There is no tested fallback LLM (a local model is out of scope), so if Gemini is unavailable the recorded responses and screenshots (§23.1) are the backup.
+- Answers need a hosted LLM. It was developed and evaluated only with **Gemini 2.5 Flash on the free tier** (15 requests/minute, intermittent 503 "high demand"). There is no fallback LLM, so if Gemini is unavailable the recorded responses and screenshots (§23.1) are the backup.
 - Gemini ignores `temperature`, so output is not deterministic: the same question is phrased differently each time (8 repeats of one combined question were all correct, §18.7, but an earlier run once answered "cannot be answered"). A small answer cache (5 minutes, 64 questions) makes repeated questions consistent.
 - Question text, the database schema and limited SQL result rows are sent to the hosted LLM (see §19); nothing else. Do not use it with confidential data.
 
@@ -2272,7 +2270,7 @@ Talking points: (1) the rules scored 100% on their own tuning set but only about
 **Evaluation and testing**
 - Every evaluation set is small (30-182 questions), single-author, and run once per question against a non-deterministic LLM; differences of one or two questions are noise. Groundedness is checked automatically for numbers only (no LLM judge, no full manual rubric review).
 - The end-to-end "after Phase 15" result (50/53) is not an independent test: training data for the router was extended after seeing its failures (the fresh `challenge2` set is the independent evidence).
-- The manual UI pass covered the example buttons, answer/sources/trace panels and the refused and unanswerable paths; the empty/over-long input and "API stopped, then restarted" screens are covered only by automated tests.
+- The manual UI pass covered the example buttons, answer/sources/trace panels and the refused and unanswerable paths; the empty/over-long input and "API stopped, then restarted" screens were checked only by automated tests and a script against a live API, not in a browser.
 
 **Engineering**
 - Streamlit and the API run locally on one machine with no authentication, rate limiting or HTTPS: not production-hardened. The MCP server is started as a subprocess per API process.
