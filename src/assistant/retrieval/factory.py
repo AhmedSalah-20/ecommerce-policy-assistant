@@ -27,7 +27,34 @@ def create_retriever(policy_config: dict[str, Any], chunks_path: Path) -> Retrie
 
     If the semantic model cannot be loaded (missing package, no network for the first
     download), BM25 is used instead and a warning is logged; the assistant keeps working.
+    When ``policy.reranker.enabled`` is true, the retriever is wrapped with a cross-encoder.
     """
+    retriever = _create_base_retriever(policy_config, chunks_path)
+    reranker_config = policy_config.get("reranker") or {}
+    if not reranker_config.get("enabled"):
+        return retriever
+    return _with_reranker(retriever, reranker_config)
+
+
+def _with_reranker(retriever: Retriever, reranker_config: dict[str, Any]) -> Retriever:
+    try:
+        from assistant.retrieval import reranker
+
+        cross_encoder = reranker.FastEmbedCrossEncoder(
+            str(reranker_config.get("model") or reranker.DEFAULT_MODEL),
+            _path(reranker_config.get("cache_dir"), reranker.DEFAULT_MODEL_CACHE),
+        )
+        return reranker.RerankingRetriever(
+            retriever,
+            cross_encoder,
+            candidates=int(reranker_config.get("candidates", reranker.DEFAULT_CANDIDATES)),
+        )
+    except Exception as error:  # ImportError, download or ONNX failure: keep the base retriever
+        logger.warning("Reranker unavailable (%s); using the retriever without reranking.", error)
+        return retriever
+
+
+def _create_base_retriever(policy_config: dict[str, Any], chunks_path: Path) -> Retriever:
     kind = str(policy_config.get("retriever", "bm25")).strip().lower()
     if kind not in SUPPORTED_RETRIEVERS:
         raise ValueError(
