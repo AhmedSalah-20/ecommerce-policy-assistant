@@ -110,11 +110,11 @@ Note the test number, take a screenshot, and copy the last lines of terminal A.
 | C1 | Browser tests | Sections 1 to 6 above | [ ] |
 | C2 | Automated tests | `python -m pytest -q` : expected 388 passed, 7 skipped | [ ] |
 | C3 | MCP demonstration | `python demo_mcp.py` : lists three tools and rejects the `DELETE` | [ ] |
-| C4 | Rehearsal 1, timed (target 10 to 12 min) | Follow the demo script in README section 23.1 | Time: ____ |
+| C4 | Rehearsal 1, timed (target 10 to 12 min) | Follow the demo script in section 23.1 of `docs/technical_reference.md` | Time: ____ |
 | C5 | Rehearsal 2, timed | Same, with all three presenters | Time: ____ |
 | C6 | Screen recording (optional) | **Win + Alt + R** (Xbox Game Bar) while running section 1 | [ ] |
 | C7 | Report: check the bibliography references | Open each reference and confirm title, authors and year; they have not been verified online | [ ] |
 | C8 | Report: AI-use declaration | Follow your school's rules | [ ] |
 | C9 | Final zip (if required), after the last push | `git archive --format=zip -o ../ecommerce-policy-assistant.zip HEAD` | [ ] |
 
-When C1 to C5 are done, send the results and the two rehearsal times to Claude Code to tick the remaining boxes in the README and push.
+When C1 to C5 are done, send the results and the two rehearsal times to Claude Code to tick the remaining boxes and push.
