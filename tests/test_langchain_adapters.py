@@ -61,9 +61,6 @@ def test_factory_builds_fake_provider_from_config_only():
 
 
 def test_factory_switches_provider_by_config():
-    config = {"provider": "anthropic", "model": "claude-sonnet-5-5", "api_key": "test-key"}
-    model = create_chat_model(config)
-    assert type(model).__name__ == "ChatAnthropic"
     assert isinstance(create_chat_model({"provider": "fake"}), FakeListChatModel)
     gemini = create_chat_model({"provider": "gemini", "model": "gemini-test", "api_key": "test-key"})
     assert type(gemini).__name__ == "ChatGoogleGenerativeAI"
@@ -74,9 +71,8 @@ def test_factory_switches_provider_by_config():
     [
         {},
         {"provider": "nope"},
-        {"provider": "anthropic", "model": "", "api_key": "k"},
-        {"provider": "anthropic", "model": "m", "api_key": ""},
-        {"provider": "anthropic", "model": "m", "api_key": "k", "timeout": 0},
+        {"provider": "gemini", "model": "", "api_key": "k"},
+        {"provider": "gemini", "model": "m", "api_key": "k", "timeout": 0},
         {"provider": "gemini", "model": "m", "api_key": ""},
     ],
 )
@@ -242,15 +238,11 @@ def test_tools_wrap_the_real_handlers_when_built():
     assert result["rows"] == [[96478]]
 
 
-def test_temperature_is_passed_to_gemini_but_not_to_anthropic():
+def test_temperature_is_passed_to_gemini():
     gemini = create_chat_model(
         {"provider": "gemini", "model": "m", "api_key": "k", "temperature": 0}
     )
     assert gemini.temperature == 0
-    anthropic = create_chat_model(
-        {"provider": "anthropic", "model": "claude-sonnet-5-5", "api_key": "k", "temperature": 0}
-    )
-    assert anthropic.temperature is None
 
 
 GEMINI_429 = (
@@ -293,16 +285,6 @@ def test_google_style_503_is_mapped_to_unavailable_and_retryable():
 
     error = map_provider_error(FakeGoogleError("503 UNAVAILABLE. This model is currently experiencing high demand."))
     assert isinstance(error, LLMUnavailableError) and error.retryable
-
-
-def test_ollama_provider_needs_no_api_key_and_uses_base_url():
-    pytest.importorskip("langchain_ollama")
-    from assistant.langchain.model_factory import create_chat_model
-
-    model = create_chat_model({"provider": "ollama", "model": "qwen2.5:7b", "base_url": "http://example:1234"})
-    assert type(model).__name__ == "ChatOllama" and model.base_url == "http://example:1234" and model.model == "qwen2.5:7b"
-    with pytest.raises(LLMConfigError):
-        create_chat_model({"provider": "ollama"})  # model name is still required
 
 
 def test_connection_refused_maps_to_unavailable():

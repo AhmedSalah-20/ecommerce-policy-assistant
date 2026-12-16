@@ -66,7 +66,8 @@ const ANS_TEXT = "Answer: bed_bath_table, 9,417 orders";
   let s = pres.addSlide({ masterName: "DARK", sectionTitle: "Introduction" });
   s.addText("E-commerce Data and Policy Assistant", { placeholder: "title" });
   s.addText("Natural-language questions answered from a sales database and policy documents, with sources, SQL and safety checks", { placeholder: "body" });
-  s.addNotes("Introduce the goal: one assistant that answers questions about order data (SQL) and about marketplace rules (policy documents), and says so when it cannot answer. Everything is read-only. Mention it was built in phases (data, retrieval, MCP tools, LLM, router experiment, API, UI, evaluation).");
+  s.addText("Ahmed Amine Salah  ·  Ahmed Fridhi  ·  Aziz Hichri", { x: 0.7, y: 4.55, w: 8.6, h: 0.4, fontSize: 16, color: C.accent6, isTextBox: true, margin: 0, objectName: "Authors" });
+  s.addNotes("Introduce the team (Ahmed Amine Salah, Ahmed Fridhi, Aziz Hichri) and the goal: one assistant that answers questions about order data (SQL) and about marketplace rules (policy documents), and says so when it cannot answer. Everything is read-only. Mention it was built in phases (data, retrieval, MCP tools, LLM, router experiment, API, UI, evaluation).");
 
   // ---------------------------------------------------------------- 2 problem
   s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Introduction" });
@@ -214,28 +215,29 @@ const ANS_TEXT = "Answer: bed_bath_table, 9,417 orders";
     s.addText(n, { x: x + 0.2, y: y + 0.1, w: 2.2, h: 1.3, fontSize: 32, bold: true, color: C.background1, valign: "middle", isTextBox: true, margin: 0, objectName: `Result ${i + 1} number` });
     s.addText([{ text: h, options: { bold: true, fontSize: 16, breakLine: true } }, { text: t, options: { fontSize: 12 } }], { x: x + 2.35, y: y + 0.1, w: 1.95, h: 1.3, color: C.background1, valign: "middle", isTextBox: true, margin: 0, objectName: `Result ${i + 1} text` });
   });
-  s.addText("Sets are small, written by the assistant and run once against a non-deterministic LLM. The end-to-end re-run is not independent of the fixes; 390 automated tests pass.", { x: 0.5, y: 4.75, w: 9, h: 0.55, fontSize: 12, italic: true, color: C.text2, isTextBox: true, margin: 0, objectName: "Evaluation caveat" });
+  s.addText("Sets are small, written by the assistant and run once against a non-deterministic LLM. The end-to-end re-run is not independent of the fixes; 388 automated tests pass.", { x: 0.5, y: 4.75, w: 9, h: 0.55, fontSize: 12, italic: true, color: C.text2, isTextBox: true, margin: 0, objectName: "Evaluation caveat" });
   s.addNotes("Text-to-SQL: 42 gold questions with SQL verified by execution; result comparison with numeric tolerance; exact SQL match only 2%, showing that string match underestimates correctness. End-to-end: 53 questions in 6 categories (SQL, policy, combined, ambiguous, missing information, unanswerable). Remaining 3 failures: safe fallback to both tools, an ambiguous gold definition, and a too-narrow expected source.");
 
   // ---------------------------------------------------------------- 10 limitations
   s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Results" });
   s.addText("Limitations and next steps", { placeholder: "title" });
   [[I.doc, "Fictional policies", "Answers are only as valid as the documents; there is no real company or logged-in customer."],
-   [I.cloud, "Free-tier LLM", "Gemini 2.5 Flash: rate limits, occasional overload, varying wording. Anthropic and local Ollama options exist but were not run live."],
+   [I.cloud, "Free-tier LLM", "Gemini 2.5 Flash: rate limits, occasional overload, varying wording."],
    [I.users, "Small, author-written tests", "30 to 182 questions per set, one run each; real users will find harder questions."],
-   [I.server, "Local prototype", "No authentication, rate limiting or HTTPS. Next: human-labelled data, an LLM judge, a tested local model fallback."]].forEach(([ic, h, t], i) => {
+   [I.server, "Local prototype", "No authentication, rate limiting or HTTPS. Next: human-labelled data, an LLM judge."]].forEach(([ic, h, t], i) => {
     const x = 0.5 + (i % 2) * 4.6, y = 1.35 + Math.floor(i / 2) * 1.9;
     s.addShape(pres.ShapeType.roundRect, { x, y, w: 4.4, h: 1.7, fill: { color: C.background2 }, line: { color: C.background2 }, rectRadius: 0.1, objectName: `Limit ${i + 1}` });
     chip(s, x + 0.2, y + 0.2, 0.6, 0.6, ic, h);
     s.addText(h, { x: x + 0.95, y: y + 0.2, w: 3.3, h: 0.6, fontSize: 18, bold: true, color: C.text1, valign: "middle", isTextBox: true, margin: 0, objectName: `Limit ${i + 1} head` });
     s.addText(t, { x: x + 0.2, y: y + 0.9, w: 4.0, h: 0.75, fontSize: 12, color: C.text1, valign: "top", isTextBox: true, margin: 0, objectName: `Limit ${i + 1} text` });
   });
-  s.addNotes("Be candid. Full list in README section 27. Future work in section 25: more evaluation data, human review, answer clarification for ambiguous questions, local model.");
+  s.addNotes("Be candid. Full list in README section 27. Future work in section 25: more evaluation data, human review, answer clarification for ambiguous questions.");
 
   // ---------------------------------------------------------------- 11 closing
   s = pres.addSlide({ masterName: "DARK", sectionTitle: "Results" });
   s.addText("Thank you. Questions?", { placeholder: "title" });
   s.addText("github.com/AhmedSalah-20/ecommerce-policy-assistant", { placeholder: "body" });
+  s.addText("Ahmed Amine Salah  ·  Ahmed Fridhi  ·  Aziz Hichri", { x: 0.7, y: 4.55, w: 8.6, h: 0.4, fontSize: 16, color: C.accent6, isTextBox: true, margin: 0, objectName: "Authors" });
   s.addNotes("Offer to run any question live, or show the MCP demo. Backup material: docs/demo_recorded_responses.json and docs/screenshots.");
 
   await pres.writeFile({ fileName: OUT });
