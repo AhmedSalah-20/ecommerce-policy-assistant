@@ -205,6 +205,29 @@ const ANS_TEXT = "Réponse : bed_bath_table, 9 417 commandes";
   s.addText("Toutes les questions ont été écrites par l’assistant IA ; aucune annotation humaine.", { x: 6.4, y: 4.75, w: 3.1, h: 0.5, fontSize: 11, italic: true, color: C.accent5, isTextBox: true, margin: 0, objectName: "Router caveat" });
   s.addNotes("Tâche : router une question vers sql, policy ou both. Modèles : R0 règles, R1 TF-IDF + régression logistique, R2 DistilBERT affiné (3 graines) sur une GTX 1050 de 3 Go en 1 à 6 minutes. Données séparées par groupe de gabarits pour éviter les fuites ; les jeux défi ne servent jamais à l’entraînement. Conclusion honnête : le modèle simple est presque aussi bon, il est donc déployé. Réserve : les données ont été écrites par l’assistant IA, la précision avec de vrais utilisateurs est sans doute plus faible.");
 
+  // ---------------------------------------------------------------- reranker experiment
+  s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Résultats" });
+  s.addText("Expérience : reclasser la recherche", { placeholder: "title" });
+  s.addChart(pres.charts.BAR, [
+    { name: "Sémantique seule", labels: ["Hit@1", "Hit@3", "MRR"], values: [0.833, 0.958, 0.889] },
+    { name: "Avec reranker", labels: ["Hit@1", "Hit@3", "MRR"], values: [0.583, 0.917, 0.729] },
+  ], {
+    x: 0.4, y: 1.25, w: 5.8, h: 3.9, barDir: "col", barGrouping: "clustered",
+    chartColors: [HEX.accent1, HEX.accent2],
+    showTitle: true, title: "Jeu réservé (24 questions avec réponse)", titleFontSize: 14, titleColor: HEX.dk1, titleFontFace: "+mn-lt",
+    showValue: true, dataLabelPosition: "outEnd", lang: "fr-FR", dataLabelFormatCode: "0.00", dataLabelFontSize: 10, dataLabelColor: HEX.dk1, dataLabelFontFace: "+mn-lt",
+    catAxisLabelColor: HEX.dk1, catAxisLabelFontSize: 11, catAxisLabelFontFace: "+mn-lt",
+    valAxisLabelColor: HEX.accent5, valAxisLabelFontSize: 10, valAxisLabelFontFace: "+mn-lt", valAxisMinVal: 0, valAxisMaxVal: 1.1, valAxisMajorUnit: 0.25,
+    valGridLine: { color: "D9E1E8", size: 0.5 }, catGridLine: { style: "none" },
+    showLegend: true, legendPos: "b", legendFontSize: 10, legendColor: HEX.dk1, legendFontFace: "+mn-lt",
+  });
+  s.addText([
+    { text: "Idée : un cross-encoder réordonne les sections trouvées.", options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
+    { text: "Résultat : moins bon sur le jeu réservé, et environ 20 fois plus lent (15 ms → 300 ms).", options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } },
+    { text: "Décision : désactivé par défaut ; la recherche sémantique seule est conservée.", options: { bullet: true } },
+  ], { x: 6.4, y: 1.3, w: 3.1, h: 3.4, fontSize: 14, color: C.text1, valign: "top", isTextBox: true, margin: 0, objectName: "Reranker takeaways" });
+  s.addNotes("Modèle : ms-marco-MiniLM-L-6-v2, exécuté en local. Sur le jeu de développement (40 questions avec réponse), l’effet est faible et mitigé : Hit@1 de 0,90 à 0,93, Hit@3 de 1,00 à 0,98. Hypothèse non vérifiée : le modèle est entraîné sur des recherches web, loin de nos courts textes de politique. Nous l’avons mesuré avant de l’activer, puis écarté.");
+
   // ---------------------------------------------------------------- 9 evaluation
   s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "Résultats" });
   s.addText("Bilan de l’évaluation", { placeholder: "title" });
@@ -215,7 +238,7 @@ const ANS_TEXT = "Réponse : bed_bath_table, 9 417 commandes";
     s.addText(n, { x: x + 0.2, y: y + 0.1, w: 2.2, h: 1.3, fontSize: 32, bold: true, color: C.background1, valign: "middle", isTextBox: true, margin: 0, objectName: `Result ${i + 1} number` });
     s.addText([{ text: h, options: { bold: true, fontSize: 16, breakLine: true } }, { text: t, options: { fontSize: 12 } }], { x: x + 2.35, y: y + 0.1, w: 1.95, h: 1.3, color: C.background1, valign: "middle", isTextBox: true, margin: 0, objectName: `Result ${i + 1} text` });
   });
-  s.addText("Petits jeux, écrits par l’assistant IA et exécutés une fois avec un LLM non déterministe. La réévaluation de bout en bout n’est pas indépendante des corrections ; 388 tests automatisés réussissent.", { x: 0.5, y: 4.75, w: 9, h: 0.55, fontSize: 12, italic: true, color: C.text2, isTextBox: true, margin: 0, objectName: "Evaluation caveat" });
+  s.addText("Petits jeux, écrits par l’assistant IA et exécutés une fois avec un LLM non déterministe. La réévaluation de bout en bout n’est pas indépendante des corrections ; 397 tests automatisés réussissent.", { x: 0.5, y: 4.75, w: 9, h: 0.55, fontSize: 12, italic: true, color: C.text2, isTextBox: true, margin: 0, objectName: "Evaluation caveat" });
   s.addNotes("Texte vers SQL : 42 questions de référence au SQL vérifié par exécution ; comparaison des résultats avec tolérance numérique ; SQL identique dans 2 % des cas seulement, ce qui montre que comparer les chaînes sous-estime l’exactitude. De bout en bout : 53 questions en 6 catégories (SQL, politique, combinées, ambiguës, information manquante, sans réponse). Les 3 échecs restants : repli prudent sur les deux outils, une définition de référence ambiguë et une source attendue trop étroite.");
 
   // ---------------------------------------------------------------- 10 limitations

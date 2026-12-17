@@ -418,7 +418,7 @@ def chapter6():
 def chapter7():
     H1("Chapitre 7 – Tests et évaluation")
     H2("7.1 Stratégie de test")
-    P("Les tests automatisés remplacent le modèle de langage par un modèle simulé, ce qui les rend rapides et déterministes. La suite compte **388 tests réussis** ; 7 tests facultatifs utilisant le vrai modèle sont ignorés par défaut.")
+    P("Les tests automatisés remplacent le modèle de langage par un modèle simulé, ce qui les rend rapides et déterministes. La suite compte **397 tests réussis** ; 7 tests facultatifs utilisant le vrai modèle sont ignorés par défaut.")
     T(["Famille de tests", "Ce qui est vérifié"], [
         ["Base et SQL", "Lecture seule, validation, limites et délai"], ["Recherche", "Découpage, classement et non-régression"],
         ["MCP", "Les trois outils via une véritable session cliente"], ["Orchestration", "Chemins du graphe, réparation bornée, abstention"],
@@ -445,7 +445,14 @@ def chapter7():
                [("BM25", [0.875, 0.500], BAR_LIGHT), ("BM25 + synonymes", [0.925, 0.708], BAR_MID), ("Sémantique", [1.0, 0.958], BAR_DARK)],
                "Score", (0, 1.15)), "Recherche : lexicale contre sémantique", 14)
     P("Une fusion des deux classements a aussi été essayée ; elle donnait de moins bons résultats que la recherche sémantique seule.")
-    H2("7.5 Évaluation de bout en bout")
+    H2("7.5 Expérience de reclassement (reranker)")
+    P("Nous avons testé un reclassement par cross-encoder (ms-marco-MiniLM-L-6-v2, exécuté en local) : la recherche sémantique propose des passages, puis le second modèle les réordonne. La mesure porte sur les questions qui ont une réponse, soit 40 en développement et 24 dans le jeu réservé, avec dix passages candidats.")
+    T(["Mesure", "Dév. sans", "Dév. avec", "Réservé sans", "Réservé avec"], [
+        ["Hit@1", "0,900", "0,925", "0,833", "0,583"], ["Hit@3", "1,000", "0,975", "0,958", "0,917"],
+        ["MRR", "0,946", "0,952", "0,889", "0,729"], ["Temps par question", "12 ms", "251 ms", "15 ms", "304 ms"],
+    ], "Recherche sémantique sans et avec reclassement", [4.6, 2.9, 2.9, 2.9, 2.9])
+    P("Sur le jeu de développement, l’effet est faible et mitigé. Sur le jeu réservé, le reclassement dégrade nettement le premier résultat et la recherche devient environ vingt fois plus lente. Une explication possible, non vérifiée, est que ce modèle a été entraîné sur des recherches web, assez éloignées de nos courts textes de politique. Le reranker reste donc désactivé par défaut dans la configuration.")
+    H2("7.6 Évaluation de bout en bout")
     P("Les 53 questions couvrent six catégories. Une question n’est réussie que si tous les contrôles applicables passent : route, outils, statut, valeurs attendues et sources.")
     T(["Mesure", "Avant correction", "Après correction"], [
         ["Questions réussies", "47 / 53", "50 / 53"], ["Route correcte", "36 / 40", "39 / 40"], ["Choix des outils", "32 / 35", "34 / 35"],
@@ -453,7 +460,7 @@ def chapter7():
         ["Chiffres issus des outils", "40 / 40", "40 / 40"], ["Latence moyenne", "4,8 s", "5,0 s"],
     ], "Résultats de bout en bout", [7, 4.6, 4.6])
     P("Les trois échecs restants sont un repli prudent vers les deux outils, une définition ambiguë (« livrées en 2017 » ou « passées en 2017 ») et une section attendue trop restrictive. La seconde mesure n’est pas totalement indépendante, puisque les corrections ont été apportées après observation des premiers échecs.")
-    H2("7.6 Variabilité et vérification de l’interface")
+    H2("7.7 Variabilité et vérification de l’interface")
     P("Le modèle n’est pas déterministe : la formulation change d’une exécution à l’autre. Une même question combinée posée huit fois sans cache a donné huit réponses correctes. Les parcours principaux de l’interface ont été vérifiés à la main ; la question vide, la question trop longue et l’arrêt puis le redémarrage de l’API ont été contrôlés par des tests et un script.")
 
 
@@ -475,7 +482,7 @@ def conclusion():
       "le prototype n’a ni authentification, ni limitation de débit, ni HTTPS.")
     H2("Perspectives")
     B("faire annoter les jeux de données par plusieurs personnes et répéter les évaluations ;",
-      "combiner recherche lexicale, sémantique et reclassement sur un corpus plus grand ;",
+      "réévaluer la recherche hybride et le reclassement sur un corpus plus grand ;",
       "ajouter la mémoire de conversation et les demandes de précision ;",
       "prendre en charge le français dans les documents et la recherche ;",
       "représenter les résultats regroupés par des graphiques ;",
