@@ -132,3 +132,5 @@ All phases are implemented. Still to do by the presenters: the manual browser ch
 ## Author
 
 Ahmed Amine Salah
+
+Ahmed Fridhi
