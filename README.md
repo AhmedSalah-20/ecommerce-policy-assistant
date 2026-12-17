@@ -130,8 +130,4 @@ The classical model is close to the transformer and much cheaper, so it is the o
 All phases are implemented. Still to do by the presenters: the manual browser checks and two timed rehearsals (see the [test guide](docs/browser_test_guide.md)).
 
 ## Author
-Mohamed Aziz Hichri
-
 Ahmed Amine Salah
-
-Ahmed Fridhi
