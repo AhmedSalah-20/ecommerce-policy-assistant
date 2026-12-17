@@ -1336,7 +1336,6 @@ ecommerce-policy-assistant/
 │   ├── demo_recorded_responses.json  # Real API responses to the demo questions (backup for §23.1)
 │   ├── ecommerce_policy_assistant_slides_fr.pdf # Final presentation (French)
 │   ├── build_slides_fr.js             # Script that generates the French slides
-│   ├── build_slides.js                # Script that generates an English version of the slides
 │   ├── rapport_projet_fr.docx / .pdf  # Project report (French)
 │   ├── report_content_fr.py           # Report text; run it to rebuild the report
 │   ├── build_report_fr.py             # Report layout and figures
